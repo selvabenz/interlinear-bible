@@ -1,5 +1,5 @@
 import type { UiLang } from '../i18n/labels';
-import type { Order } from '../data/model';
+import type { Order } from '../data/align';
 
 export interface Layers {
   translit: boolean;
@@ -8,6 +8,8 @@ export interface Layers {
   morph: boolean;
   esv: boolean;
   notes: boolean;
+  /** alignment type on each unit (1:1, 1:2 …), link brackets and the legend */
+  align: boolean;
 }
 
 export type Theme = 'system' | 'light' | 'dark' | 'sepia';
@@ -41,7 +43,7 @@ const DEFAULTS: Prefs = {
   ui: 'en',
   theme: 'system',
   navStyle: 'rail',
-  layers: { translit: true, gloss: true, strong: true, morph: true, esv: false, notes: true },
+  layers: { translit: true, gloss: true, strong: true, morph: true, esv: false, notes: true, align: true },
   order: 'target',
   taSize: 16,
   srcSize: 15.5,

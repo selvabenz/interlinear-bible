@@ -10,7 +10,7 @@
   import { bookInfo } from '../lib/pipeline/books';
   import { sourcesFor } from '../lib/pipeline/sources';
   import {
-    passageVerses, passageChapters, referencedChapters, verseItems, verseNotes, detailFor, occurrences,
+    passageVerses, passageChapters, referencedChapters, verseNotes, detailFor, occurrences,
     passageMap, passageLabel, passageRange, passageOf, keyRef, unitAnchor, unitStatus,
     type Item, type Order, type SearchHit
   } from '../lib/data/model';
@@ -20,7 +20,8 @@
   import { flags, flagKey, setFlag, clearFlag } from '../lib/stores/flags.svelte';
   import { go, replace, type Route } from '../lib/stores/router.svelte';
   import { esvPassage } from '../lib/esv';
-  import WordStack from '../lib/components/WordStack.svelte';
+  import AlignUnit from '../lib/components/AlignUnit.svelte';
+  import { verseUnits, alignCounts, alignCount, ALIGN_TYPES, type AlignType } from '../lib/data/align';
   import DetailCard from '../lib/components/DetailCard.svelte';
   import SearchBox from '../lib/components/SearchBox.svelte';
   import FlagEditor from '../lib/components/FlagEditor.svelte';
@@ -43,6 +44,8 @@
   let loadingPassage = $state(true);
   let sel = $state<string | null>(null);
   let hover = $state<Item | null>(null);
+  /** legend: show only one alignment type, dimming the rest */
+  let alignFocus = $state<AlignType | null>(null);
   let flagOpen = $state<string | null>(null);
   /** below 900px: no side panel in study, the word detail opens under the verse */
   let narrow = $state(false);
@@ -115,10 +118,11 @@
       v,
       ref: `${v.c}:${v.v}`,
       label: book && book.meta.chapters.length > 1 ? `${v.c}:${v.v}` : String(v.v),
-      items: verseItems(book!, v, prefs.order, prefs.ui),
+      units: verseUnits(book!, v, prefs.order, prefs.ui),
       notes: prefs.layers.notes ? verseNotes(book!, v, prefs.ui, L) : []
-    }))
+    })).map((r) => ({ ...r, keys: r.units.flatMap((u) => u.nav) }))
   );
+  const alignTotals = $derived(alignCounts(rows.flatMap((r) => r.units)));
   /**
    * Verses grouped under their section headings. A heading that only repeats the passage name
    * ("அத்தியாயம் 2" over chapter 2) is left out; the passage title already says it.
@@ -397,8 +401,8 @@
     e.preventDefault();
     const flip = prefs.order === 'source' && srcRtl;
     const key = flip ? ({ ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' } as Record<string, string>)[e.key] ?? e.key : e.key;
-    let r = rows.findIndex((row) => row.items.some((i) => i.key === sel));
-    let i = r >= 0 ? rows[r].items.findIndex((x) => x.key === sel) : -1;
+    let r = rows.findIndex((row) => row.keys.includes(sel ?? ''));
+    let i = r >= 0 ? rows[r].keys.indexOf(sel ?? '') : -1;
     const next = (rr: number) => (rr + 1) % rows.length;
     const prev = (rr: number) => (rr - 1 + rows.length) % rows.length;
     if (r < 0) {
@@ -406,19 +410,19 @@
       i = 0;
     } else if (key === 'ArrowRight') {
       i += 1;
-      while (i >= rows[r].items.length) { r = next(r); i = 0; if (rows[r].items.length) break; }
+      while (i >= rows[r].keys.length) { r = next(r); i = 0; if (rows[r].keys.length) break; }
     } else if (key === 'ArrowLeft') {
       i -= 1;
-      while (i < 0) { r = prev(r); i = rows[r].items.length - 1; }
+      while (i < 0) { r = prev(r); i = rows[r].keys.length - 1; }
     } else if (key === 'ArrowDown') {
       r = next(r);
-      i = Math.min(i, rows[r].items.length - 1);
+      i = Math.min(i, rows[r].keys.length - 1);
     } else if (key === 'ArrowUp') {
       r = prev(r);
-      i = Math.min(i, rows[r].items.length - 1);
+      i = Math.min(i, rows[r].keys.length - 1);
     }
-    const it = rows[r]?.items[Math.max(0, i)];
-    if (it) selectKey(it.key);
+    const it = rows[r]?.keys[Math.max(0, i)];
+    if (it) selectKey(it);
   }
 
   async function removeLocal() {
@@ -507,13 +511,15 @@
       </div>
       <div class="vbody">
         <div class="words" dir={prefs.order === 'source' && srcRtl ? 'rtl' : undefined}>
-          {#each row.items as item (item.key)}
-            {#if item.br && prefs.order === 'target'}<span class="br"></span>{/if}
-            <WordStack
-              {item} {mode} order={prefs.order} layers={prefs.layers} {srcRtl}
-              selected={sel === item.key}
-              related={sel !== item.key && item.units.some((u) => selUnits.has(u))}
-              crossTitle={item.crossTo ? crossTitle(item.crossTo) : ''}
+          {#each row.units as unit (unit.id)}
+            {#if unit.br && prefs.order === 'target'}<span class="br"></span>{/if}
+            <AlignUnit
+              {unit} {mode} order={prefs.order} layers={prefs.layers} {srcRtl} {sel}
+              related={unit.units.some((u) => selUnits.has(u))}
+              dim={prefs.layers.align && !!alignFocus && unit.type !== alignFocus}
+              typeTitle={`${alignCount(unit)} · ${L.alignTypes[unit.type]}`}
+              contTitle={L.alignCont}
+              crossTitle={unit.crossTo ? crossTitle(unit.crossTo) : ''}
               onselect={toggleSelect}
               onhover={(it) => (hover = it)}
               oncross={goToVerse}
@@ -559,6 +565,20 @@
     <h1>{plabel(passage!)}</h1>
     <span class="mono range">{passageRange(passage!)}</span>
   </div>
+  {#if prefs.layers.align && rows.length}
+    <div class="alegend" data-print="hide" role="group" aria-label={L.alignLegend}>
+      <span class="eyebrow">{L.alignLegend}</span>
+      {#each ALIGN_TYPES as t (t)}
+        <button class="achip a-{t.replace(':', '-').toLowerCase()}" aria-pressed={alignFocus === t} disabled={!alignTotals[t]}
+          title={L.alignTypes[t]} onclick={() => (alignFocus = alignFocus === t ? null : t)}>
+          <span class="mono code">{t.replace('0', '∅')}</span>
+          <span class="nm">{L.alignShort[t]}</span>
+          <span class="mono n">{alignTotals[t]}</span>
+        </button>
+      {/each}
+      {#if alignFocus}<button class="achip clear" onclick={() => (alignFocus = null)}>{L.alignShowAll}</button>{/if}
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet passageBody()}
@@ -911,6 +931,60 @@
   .br {
     flex-basis: 100%;
     height: 0;
+  }
+  /* alignment legend: the six kinds of link, with how many the passage has; tap one to isolate it */
+  .alegend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: -8px 0 20px;
+  }
+  .alegend .eyebrow {
+    flex-basis: 100%;
+    margin-bottom: 2px;
+  }
+  .achip {
+    --a: var(--accent);
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 4px 9px;
+    border: 1px solid var(--input-line);
+    border-radius: 999px;
+    background: var(--card);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .achip.a-1-1 {
+    --a: var(--muted-4);
+  }
+  .achip.a-1-0 {
+    --a: var(--gold);
+  }
+  .achip.a-0-1 {
+    --a: var(--muted-4);
+  }
+  .achip .code {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--a);
+  }
+  .achip .n {
+    font-size: 10px;
+    color: var(--muted-5);
+  }
+  .achip[aria-pressed='true'] {
+    border-color: var(--a);
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+  .achip:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .achip.clear {
+    border-style: dashed;
   }
   .esv {
     margin-top: 10px;

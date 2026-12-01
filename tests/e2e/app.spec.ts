@@ -22,6 +22,8 @@ async function openSettings(page: Page, group: 'App settings' | 'Reading setting
 /** In a book on a phone, search is an icon in the app bar that opens the field. */
 async function openSearch(page: Page) {
   const box = page.getByRole('searchbox');
+  // wait until the app bar is drawn: on desktop the field is there, on phones the icon
+  await box.or(page.getByRole('button', { name: 'Search', exact: true })).first().waitFor();
   if (!(await box.isVisible())) await page.getByRole('button', { name: 'Search', exact: true }).click();
   return box;
 }
@@ -43,7 +45,7 @@ test('library lists the available book and opens the reading view', async ({ pag
   await card.getByRole('link', { name: 'Read' }).click();
   await expect(page).toHaveURL(/#\/read\/ta-irv\/PHM\/GREETING/);
   await expect(page.getByRole('heading', { level: 1, name: 'Greeting' })).toBeVisible();
-  const first = page.locator('[data-key="t:1:1.1"]');
+  const first = page.locator('.stack:has([data-key="t:1:1.1"])');
   await expect(first).toContainText('கிறிஸ்து');
   await expect(first).toContainText('Χριστοῦ');
   await expect(first).toContainText('G5547');
@@ -51,8 +53,8 @@ test('library lists the available book and opens the reading view', async ({ pag
 
 test('reading view: word detail, layers, order and language', async ({ page }) => {
   await page.goto('/#/read/ta-irv/PHM/GREETING');
-  const word = page.locator('[data-key="t:1:1.1"]');
-  await word.click();
+  const word = page.locator('.stack:has([data-key="t:1:1.1"])');
+  await page.locator('[data-key="t:1:1.1"]').click();
   const card = page.locator('.card-read');
   await expect(card).toContainText("Strong's entry");
   await expect(card).toContainText('noun — genitive singular masculine, title');
@@ -67,7 +69,7 @@ test('reading view: word detail, layers, order and language', async ({ page }) =
 
   // interlinear (source) order: the first stack is the first Greek word
   await page.getByRole('button', { name: 'Greek order' }).click();
-  const firstSrc = page.locator('[data-key="s:1:1#1"]');
+  const firstSrc = page.locator('.stack:has([data-key="s:1:1#1"])');
   await expect(firstSrc).toContainText('Παῦλος');
   await expect(firstSrc).toContainText('பவுலும்');
   await page.getByRole('button', { name: 'Tamil order' }).click();
@@ -377,4 +379,58 @@ test('a maintainer publishes an imported book as a GitHub pull request', async (
   expect(pr).toMatchObject({ base: 'main', title: 'content(3JN): 3 John (ta-irv)' });
   expect(String(pr.head)).toMatch(/^content\/ta-irv-3jn-/);
   expect(sent.every((s) => !s.path.includes('/contents/') || s.method === 'GET')).toBe(true);
+});
+
+test('alignment is drawn as groups: 1:1, 1:N, N:1, N:M, source-only and translation-only', async ({ page }) => {
+  await page.goto('/#/read/ta-irv/PHM/GREETING');
+  const unitOf = (key: string) => page.locator(`.stack:has([data-key="${key}"])`);
+
+  // 1:1
+  await expect(unitOf('t:1:1.1')).toHaveAttribute('data-align', '1:1');
+  // 1:N — one Greek word under two Tamil words, shown once
+  const oneMany = unitOf('t:1:1.3');
+  await expect(oneMany).toHaveAttribute('data-align', '1:N');
+  await expect(oneMany.locator('.ta-w')).toHaveCount(2);
+  await expect(oneMany.locator('.scol')).toHaveCount(1);
+  await expect(oneMany.locator('.atype')).toHaveText('1:2');
+  await expect(oneMany).toContainText('desmios');
+  // N:1 — two Greek words, each with its own gloss and Strong's, under one Tamil word
+  const manyOne = unitOf('t:1:1.7');
+  await expect(manyOne).toHaveAttribute('data-align', 'N:1');
+  await expect(manyOne.locator('.scol')).toHaveCount(2);
+  await expect(manyOne.locator('.scol').nth(1)).toContainText('G0080');
+  // translation word with no source word
+  const added = unitOf('t:1:1.5');
+  await expect(added).toHaveAttribute('data-align', '0:1');
+  await expect(added.locator('.atype')).toHaveText('∅:1');
+  await expect(added).toContainText('Required by the grammar');
+  // source word with no translation word is now in the text, not only in the notes
+  const untranslated = page.locator('[id="v1:2"] .stack[data-align="1:0"]');
+  await expect(untranslated).toContainText('G0027');
+  await expect(untranslated.locator('.atype')).toHaveText('1:∅');
+
+  // each Greek word of a group can be opened on its own
+  await manyOne.locator('.scol').nth(1).click();
+  await expect(page.locator('.card-read, .card-inline, .card-panel').first()).toContainText('noun — nominative singular masculine');
+
+  // legend: counts per kind; choosing one dims the others
+  const legend = page.locator('.alegend');
+  await expect(legend.locator('.achip')).toHaveCount(6);
+  await legend.locator('.achip.a-n-1').click();
+  await expect(manyOne).not.toHaveClass(/dim/);
+  await expect(unitOf('t:1:1.1')).toHaveClass(/dim/);
+  await legend.getByRole('button', { name: 'Show all' }).click();
+  await expect(unitOf('t:1:1.1')).not.toHaveClass(/dim/);
+
+  // source order: the same groups from the Greek side, with the added Tamil word in place
+  await page.evaluate(() => {
+    const p = JSON.parse(localStorage.getItem('ib-prefs') ?? '{}');
+    localStorage.setItem('ib-prefs', JSON.stringify({ ...p, order: 'source' }));
+  });
+  await page.reload();
+  const brother = unitOf('s:1:1#7');
+  await expect(brother).toHaveAttribute('data-align', 'N:1');
+  await expect(brother.locator('.scol')).toHaveCount(2);
+  await expect(brother.locator('.ta-w')).toHaveText('சகோதரனாகிய');
+  await expect(unitOf('t:1:1.5')).toHaveAttribute('data-align', '0:1');
 });

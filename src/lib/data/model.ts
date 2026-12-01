@@ -8,23 +8,14 @@ import { refParts, compareRef } from './loader';
 import { describeMorph } from '../morph';
 import { SUPPORT, UNIT_TYPE, CHAPTER_WORD, statusLabel, type UiLang, type Labels } from '../i18n/labels';
 
-export type Order = 'target' | 'source';
+export type { Order } from './align';
 
+/** What the hover bar / "under the cursor" box shows. */
 export interface Item {
-  key: string;            // "t:c:v.n" | "s:c:v#i"
-  ref: string;            // verse "c:v"
-  main: string;           // the word in the order being read
+  main: string;           // the word(s) in the order being read
   second: string;         // the aligned word(s) in the other language
-  secondMuted: boolean;   // no aligned word / shared with an earlier word of the same group
-  tr: string;
   gl: string;
   st: string;
-  mo: string;
-  crossTo?: string;       // verse the aligned words sit in, when different (short label)
-  crossRef?: string;      // the same verse as a full "c:v" reference
-  units: string[];
-  finding: boolean;
-  br?: boolean;
 }
 
 export interface NoteLine { kind: string; text: string; tone: 'flag' | 'muted' | 'note' }
@@ -41,57 +32,6 @@ export function keyRef(key: string): string {
 
 function supportShort(s: string, ui: UiLang): string {
   return SUPPORT[s]?.[ui] ?? s.replace(/_/g, ' ').toLowerCase();
-}
-
-export function targetItem(book: LoadedBook, v: Verse, tw: TargetWord, n: number, ui: UiLang): Item {
-  const ref = `${v.c}:${v.v}`;
-  const gws = tw.src.map((k) => book.source(k)).filter((x): x is SourceWord => !!x);
-  const other = tw.src.map((k) => k.split('#')[0]).find((r) => r !== ref);
-  const unit = book.unit(tw.unit);
-  return {
-    key: `t:${ref}.${n}`,
-    ref,
-    main: (tw.pre ?? '') + tw.w + (tw.post ?? ''),
-    second: gws.map((g) => g.w).join(' ') || (tw.sup || tw.gap || !tw.src.length ? '—' : ''),
-    secondMuted: !gws.length,
-    tr: gws.map((g) => g.tr).join(' · '),
-    gl: gws.map((g) => g.gl).filter(Boolean).join(' · ') || (tw.sup ? '+ ' + supportShort(tw.sup.s, ui) : ''),
-    st: tw.st.join(' '),
-    mo: tw.mo.join(' '),
-    crossTo: other ? shortRef(other, ref) : undefined,
-    crossRef: other,
-    units: tw.unit ? [tw.unit] : [],
-    finding: !!unit?.finding,
-    br: tw.br
-  };
-}
-
-export function sourceItem(book: LoadedBook, v: Verse, sw: SourceWord): Item {
-  const ref = `${v.c}:${v.v}`;
-  const tws = sw.tgt.map((k) => book.target(k)).filter((x): x is TargetWord => !!x);
-  const other = sw.tgt.map((k) => k.slice(0, k.lastIndexOf('.'))).find((r) => r !== ref);
-  // members of a many-to-one group after the first show the shared translation muted
-  const groupFirst = sw.grp ? v.s.find((t) => t.grp === sw.grp) : undefined;
-  const shared = !!groupFirst && groupFirst.i !== sw.i;
-  return {
-    key: `s:${ref}#${sw.i}`,
-    ref,
-    main: sw.w,
-    second: tws.map((t) => t.w).join(' ') || '—',
-    secondMuted: !tws.length || shared,
-    tr: sw.tr,
-    gl: sw.gl,
-    st: sw.st,
-    mo: sw.mo,
-    crossTo: other ? shortRef(other, ref) : undefined,
-    crossRef: other,
-    units: sw.units ?? [],
-    finding: (sw.units ?? []).some((u) => book.unit(u)?.finding)
-  };
-}
-
-export function verseItems(book: LoadedBook, v: Verse, order: Order, ui: UiLang): Item[] {
-  return order === 'target' ? v.w.map((tw, k) => targetItem(book, v, tw, k + 1, ui)) : v.s.map((sw) => sourceItem(book, v, sw));
 }
 
 /** Verses of a passage, in order. */

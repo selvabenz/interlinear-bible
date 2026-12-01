@@ -79,7 +79,7 @@
       .filter((g) => g.ids.length > 1);
   });
   const readingLayers = $derived([
-    ['translit', L.translit], ['gloss', L.gloss], ['strong', L.strong], ['morph', L.morph], ['esv', L.esv]
+    ['translit', L.translit], ['gloss', L.gloss], ['strong', L.strong], ['morph', L.morph], ['align', L.align], ['esv', L.esv]
   ] as [keyof typeof prefs.layers, string][]);
 
   let keyMsg = $state('');
