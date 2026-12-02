@@ -44,6 +44,8 @@
   --mark: #17514d;
   --mark-soft: #e4efed;
   --greek: #4c6360;
+  --src-word: #12386b; /* source-language words (Greek, Hebrew) */
+  --tgt-word: #a8380f; /* translation words */
   --greek-strong: #3c5a58;
   --note-bg: #efece2;
   --dark: #1f2a33;
@@ -121,6 +123,8 @@
   --mark: #84d3c8;
   --mark-soft: #1c3431;
   --greek: #a8c3bf;
+  --src-word: #9cc8ff; /* source-language words (Greek, Hebrew) */
+  --tgt-word: #ffab7a; /* translation words */
   --greek-strong: #bcd6d2;
   --note-bg: #252c31;
   --dark: #0b0f12;
@@ -173,6 +177,8 @@
   --mark: #6a3f12;
   --mark-soft: #ead9b8;
   --greek: #6a5a44;
+  --src-word: #1c3a63; /* source-language words (Greek, Hebrew) */
+  --tgt-word: #9a3412; /* translation words */
   --greek-strong: #5a4a34;
   --note-bg: #ece0c4;
   --dark: #3b2f22;

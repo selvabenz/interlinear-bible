@@ -17,7 +17,6 @@
     layers: Layers;
     sel: string | null;
     related: boolean;
-    dim: boolean;
     srcRtl: boolean;
     typeTitle: string;
     contTitle: string;
@@ -26,7 +25,7 @@
     onhover: (item: Item) => void;
     oncross: (ref: string) => void;
   }
-  let { unit, mode, order, layers, sel, related, dim, srcRtl, typeTitle, contTitle, crossTitle, onselect, onhover, oncross }: Props = $props();
+  let { unit, mode, order, layers, sel, related, srcRtl, typeTitle, contTitle, crossTitle, onselect, onhover, oncross }: Props = $props();
 
   const selected = $derived(!!sel && (unit.tgt.some((c) => c.key === sel) || unit.src.some((c) => c.key === sel)));
   const tFirst = $derived(order === 'target');
@@ -102,7 +101,6 @@
   class="stack {mode} a-{cls}"
   class:selected
   class:related
-  class:dim
   class:cont={unit.cont}
   class:finding={unit.finding && layers.notes}
   class:src-first={!tFirst}
@@ -219,9 +217,6 @@
   .stack.selected {
     background: var(--select);
   }
-  .stack.dim {
-    opacity: 0.28;
-  }
   .span {
     grid-column: 1 / -1;
     min-width: 0;
@@ -285,6 +280,7 @@
     margin: 1px 0 2px;
     border: 0 solid var(--a);
     opacity: 0.7;
+    pointer-events: none; /* a click on the rule goes to the source word behind it */
   }
   /* several words above: a bracket opening upwards; several below: opening downwards */
   .link.up {
@@ -309,7 +305,7 @@
     font-size: var(--ta-size);
     min-height: calc(var(--ta-size) * 1.65);
     line-height: calc(var(--ta-size) * 1.65);
-    color: var(--ink);
+    color: var(--tgt-word);
     border-radius: 5px;
     outline: none;
   }
@@ -322,9 +318,12 @@
     text-decoration-thickness: 1.5px;
     text-underline-offset: 4px;
   }
+  /* the chosen word is underlined in its own colour, so the two languages stay distinct */
   .ta-w.on,
   .scol.on .src-w {
-    color: var(--gold);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
   }
   /* a word the translation added: [bracketed], as interlinears print it */
   .ta-w.added {
@@ -345,10 +344,7 @@
     font-size: var(--src-size);
     min-height: calc(var(--src-size) * 1.45);
     line-height: calc(var(--src-size) * 1.45);
-    color: var(--greek);
-  }
-  .study .src-w {
-    color: var(--accent-ink);
+    color: var(--src-word);
   }
   .src-w[dir='rtl'] {
     font-family: var(--f-he);
@@ -361,22 +357,14 @@
     font-size: calc(var(--src-size) + 5px);
     min-height: calc((var(--src-size) + 5px) * 1.5);
     line-height: calc((var(--src-size) + 5px) * 1.5);
-    color: var(--ink);
   }
   .src-first .src-w[dir='rtl'] {
     font-size: calc(var(--src-size) + 9px);
     min-height: calc((var(--src-size) + 9px) * 1.5);
     line-height: calc((var(--src-size) + 9px) * 1.5);
   }
-  .src-first .scol.on .src-w {
-    color: var(--gold);
-  }
   .tband.second .ta-w {
     font-weight: 400;
-    color: var(--accent-ink);
-  }
-  .tband.second .ta-w.on {
-    color: var(--gold);
   }
   .muted,
   .scol.muted .row {

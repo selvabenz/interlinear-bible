@@ -79,7 +79,8 @@
       .filter((g) => g.ids.length > 1);
   });
   const readingLayers = $derived([
-    ['translit', L.translit], ['gloss', L.gloss], ['strong', L.strong], ['morph', L.morph], ['align', L.align], ['esv', L.esv]
+    ['translit', L.translit], ['gloss', L.gloss], ['strong', L.strong], ['morph', L.morph], ['esv', L.esv],
+    ['align', L.align], ['notes', L.notes], ['footnotes', L.footnotes], ['xrefs', L.xrefs]
   ] as [keyof typeof prefs.layers, string][]);
 
   let keyMsg = $state('');
@@ -259,7 +260,6 @@
     <section class="group">
       {#if section === 'all'}<h2>{L.setStudy}</h2>{/if}
       <div class="toggles">
-        {@render toggle(prefs.layers.notes, L.notes, () => (prefs.layers.notes = !prefs.layers.notes))}
         {@render toggle(prefs.railOpen, L.showTools, () => (prefs.railOpen = !prefs.railOpen))}
       </div>
       <div class="field">

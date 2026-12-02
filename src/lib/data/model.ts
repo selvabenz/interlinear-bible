@@ -18,7 +18,8 @@ export interface Item {
   st: string;
 }
 
-export interface NoteLine { kind: string; text: string; tone: 'flag' | 'muted' | 'note' }
+/** cat: which setting shows the line — study notes, the translation's footnotes, or its cross-references */
+export interface NoteLine { kind: string; text: string; tone: 'flag' | 'muted' | 'note'; cat: 'note' | 'foot' | 'xref' }
 
 /** Label for a verse reference relative to the current one: "5" in the same chapter, "2:5" otherwise. */
 export function shortRef(ref: string, from: string): string {
@@ -84,7 +85,7 @@ export function verseNotes(book: LoadedBook, v: Verse, ui: UiLang, L: Labels): N
   const srcName = book.meta.testament === 'OT' ? (ui === 'ta' ? 'எபிரெயம்' : 'HEBREW') : ui === 'ta' ? 'கிரேக்கம்' : 'GREEK';
   for (const s of v.s) {
     if (s.grp) continue;
-    out.push({ kind: srcName, text: `${s.w}${s.gl ? ` “${s.gl}”` : ''} — ${L.notRendered}`, tone: 'flag' });
+    out.push({ kind: srcName, text: `${s.w}${s.gl ? ` “${s.gl}”` : ''} — ${L.notRendered}`, tone: 'flag', cat: 'note' });
   }
   const seen = new Set<string>();
   for (const u of book.unitsInRange(`${v.c}:1`, `${v.c}:999`)) {
@@ -92,15 +93,15 @@ export function verseNotes(book: LoadedBook, v: Verse, ui: UiLang, L: Labels): N
     const here = u.spans.length ? u.spans.some((s) => s.ref === ref) : u.src === ref;
     if (!here) continue;
     seen.add(u.id);
-    out.push({ kind: statusLabel(unitStatus(u), ui).toUpperCase(), text: u.note || u.reason || u.content, tone: 'flag' });
+    out.push({ kind: statusLabel(unitStatus(u), ui).toUpperCase(), text: u.note || u.reason || u.content, tone: 'flag', cat: 'note' });
   }
   v.w.forEach((w) => {
     if (w.sup && w.sup.s !== 'GRAMMATICALLY_REQUIRED') {
-      out.push({ kind: ui === 'ta' ? 'குறிப்பு' : 'NOTE', text: `${w.w} — ${supportShort(w.sup.s, ui)}${w.sup.r ? ': ' + w.sup.r : ''}`, tone: 'note' });
+      out.push({ kind: ui === 'ta' ? 'குறிப்பு' : 'NOTE', text: `${w.w} — ${supportShort(w.sup.s, ui)}${w.sup.r ? ': ' + w.sup.r : ''}`, tone: 'note', cat: 'note' });
     }
   });
   for (const n of v.n ?? []) {
-    out.push({ kind: n.k === 'x' ? (ui === 'ta' ? 'ஒத்த வசனம்' : 'CROSS-REF') : ui === 'ta' ? 'அடிக்குறிப்பு' : 'FOOTNOTE', text: n.t, tone: 'muted' });
+    out.push({ kind: n.k === 'x' ? (ui === 'ta' ? 'ஒத்த வசனம்' : 'CROSS-REF') : ui === 'ta' ? 'அடிக்குறிப்பு' : 'FOOTNOTE', text: n.t, tone: 'muted', cat: n.k === 'x' ? 'xref' : 'foot' });
   }
   return out;
 }

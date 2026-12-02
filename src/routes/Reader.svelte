@@ -21,7 +21,7 @@
   import { go, replace, type Route } from '../lib/stores/router.svelte';
   import { esvPassage } from '../lib/esv';
   import AlignUnit from '../lib/components/AlignUnit.svelte';
-  import { verseUnits, alignCounts, alignCount, ALIGN_TYPES, type AlignType } from '../lib/data/align';
+  import { verseUnits, alignCount } from '../lib/data/align';
   import DetailCard from '../lib/components/DetailCard.svelte';
   import SearchBox from '../lib/components/SearchBox.svelte';
   import FlagEditor from '../lib/components/FlagEditor.svelte';
@@ -44,8 +44,6 @@
   let loadingPassage = $state(true);
   let sel = $state<string | null>(null);
   let hover = $state<Item | null>(null);
-  /** legend: show only one alignment type, dimming the rest */
-  let alignFocus = $state<AlignType | null>(null);
   let flagOpen = $state<string | null>(null);
   /** below 900px: no side panel in study, the word detail opens under the verse */
   let narrow = $state(false);
@@ -119,10 +117,9 @@
       ref: `${v.c}:${v.v}`,
       label: book && book.meta.chapters.length > 1 ? `${v.c}:${v.v}` : String(v.v),
       units: verseUnits(book!, v, prefs.order, prefs.ui),
-      notes: prefs.layers.notes ? verseNotes(book!, v, prefs.ui, L) : []
+      notes: verseNotes(book!, v, prefs.ui, L).filter((n) => prefs.layers[n.cat === 'note' ? 'notes' : n.cat === 'foot' ? 'footnotes' : 'xrefs'])
     })).map((r) => ({ ...r, keys: r.units.flatMap((u) => u.nav) }))
   );
-  const alignTotals = $derived(alignCounts(rows.flatMap((r) => r.units)));
   /**
    * Verses grouped under their section headings. A heading that only repeats the passage name
    * ("அத்தியாயம் 2" over chapter 2) is left out; the passage title already says it.
@@ -452,7 +449,7 @@
 
   function printPassage() {
     menuOpen = false;
-    prefs.layers.notes = true;
+    Object.assign(prefs.layers, { notes: true, footnotes: true, xrefs: true });
     setTimeout(() => window.print(), 260);
   }
 
@@ -517,7 +514,6 @@
             <AlignUnit
               {unit} {mode} order={prefs.order} layers={prefs.layers} {srcRtl} {sel}
               related={unit.units.some((u) => selUnits.has(u))}
-              dim={prefs.layers.align && !!alignFocus && unit.type !== alignFocus}
               typeTitle={`${alignCount(unit)} · ${L.alignTypes[unit.type]}`}
               contTitle={L.alignCont}
               crossTitle={unit.crossTo ? crossTitle(unit.crossTo) : ''}
@@ -566,20 +562,6 @@
     <h1>{plabel(passage!)}</h1>
     <span class="mono range">{passageRange(passage!)}</span>
   </div>
-  {#if prefs.layers.align && rows.length}
-    <div class="alegend" data-print="hide" role="group" aria-label={L.alignLegend}>
-      <span class="eyebrow">{L.alignLegend}</span>
-      {#each ALIGN_TYPES as t (t)}
-        <button class="achip a-{t.replace(':', '-').toLowerCase()}" aria-pressed={alignFocus === t} disabled={!alignTotals[t]}
-          title={L.alignTypes[t]} onclick={() => (alignFocus = alignFocus === t ? null : t)}>
-          <span class="mono code">{t.replace('0', '∅')}</span>
-          <span class="nm">{L.alignShort[t]}</span>
-          <span class="mono n">{alignTotals[t]}</span>
-        </button>
-      {/each}
-      {#if alignFocus}<button class="achip clear" onclick={() => (alignFocus = null)}>{L.alignShowAll}</button>{/if}
-    </div>
-  {/if}
 {/snippet}
 
 {#snippet passageBody()}
@@ -947,60 +929,6 @@
   .br {
     flex-basis: 100%;
     height: 0;
-  }
-  /* alignment legend: the six kinds of link, with how many the passage has; tap one to isolate it */
-  .alegend {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin: -8px 0 20px;
-  }
-  .alegend .eyebrow {
-    flex-basis: 100%;
-    margin-bottom: 2px;
-  }
-  .achip {
-    --a: var(--accent);
-    display: inline-flex;
-    align-items: baseline;
-    gap: 6px;
-    padding: 4px 9px;
-    border: 1px solid var(--input-line);
-    border-radius: 999px;
-    background: var(--card);
-    font-size: 11.5px;
-    color: var(--muted);
-  }
-  .achip.a-1-1 {
-    --a: var(--muted-4);
-  }
-  .achip.a-1-0 {
-    --a: var(--gold);
-  }
-  .achip.a-0-1 {
-    --a: var(--muted-4);
-  }
-  .achip .code {
-    font-size: 10.5px;
-    font-weight: 500;
-    color: var(--a);
-  }
-  .achip .n {
-    font-size: 10px;
-    color: var(--muted-5);
-  }
-  .achip[aria-pressed='true'] {
-    border-color: var(--a);
-    background: var(--accent-soft);
-    color: var(--ink);
-  }
-  .achip:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-  .achip.clear {
-    border-style: dashed;
   }
   .esv {
     margin-top: 10px;

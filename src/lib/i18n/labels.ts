@@ -17,10 +17,10 @@ const en = {
   strong: "Strong's",
   morph: 'Morphology',
   esv: 'English verse',
-  notes: 'Study marks',
-  align: 'Alignment types',
-  alignLegend: 'Alignment — source : translation',
-  alignShowAll: 'Show all',
+  notes: 'Study notes',
+  footnotes: 'Footnotes',
+  xrefs: 'Cross-references',
+  align: 'Alignment lines',
   alignCont: 'continues a group shown earlier in the verse',
   alignTypes: {
     '1:1': 'One source word → one translation word',
@@ -29,10 +29,6 @@ const en = {
     'N:M': 'Several source words → several translation words',
     '1:0': 'Source word with no translation word',
     '0:1': 'Translation word with no source word'
-  } as Record<string, string>,
-  alignShort: {
-    '1:1': 'one to one', '1:N': 'one to many', 'N:1': 'many to one', 'N:M': 'many to many',
-    '1:0': 'not translated', '0:1': 'added'
   } as Record<string, string>,
   flag: 'Flag this verse',
   flagVerse: 'Flag verse',
@@ -167,9 +163,9 @@ const ta: Labels = {
   morph: 'இலக்கண வடிவம்',
   esv: 'ஆங்கில வசனம்',
   notes: 'ஆய்வுக் குறிப்புகள்',
-  align: 'இணைப்பு வகைகள்',
-  alignLegend: 'இணைப்பு — மூலம் : மொழிபெயர்ப்பு',
-  alignShowAll: 'எல்லாம் காட்டு',
+  footnotes: 'அடிக்குறிப்புகள்',
+  xrefs: 'ஒத்த வசனங்கள்',
+  align: 'இணைப்புக் கோடுகள்',
   alignCont: 'வசனத்தில் முன்பு காட்டப்பட்ட குழுவின் தொடர்ச்சி',
   alignTypes: {
     '1:1': 'ஒரு மூலச் சொல் → ஒரு மொழிபெயர்ப்புச் சொல்',
@@ -178,10 +174,6 @@ const ta: Labels = {
     'N:M': 'பல மூலச் சொற்கள் → பல மொழிபெயர்ப்புச் சொற்கள்',
     '1:0': 'மொழிபெயர்ப்புச் சொல் இல்லாத மூலச் சொல்',
     '0:1': 'மூலச் சொல் இல்லாத மொழிபெயர்ப்புச் சொல்'
-  },
-  alignShort: {
-    '1:1': 'ஒன்றுக்கு ஒன்று', '1:N': 'ஒன்றுக்குப் பல', 'N:1': 'பலவற்றுக்கு ஒன்று', 'N:M': 'பலவற்றுக்குப் பல',
-    '1:0': 'மொழிபெயர்க்கப்படவில்லை', '0:1': 'சேர்க்கப்பட்டது'
   },
   flag: 'இந்த வசனத்தைக் குறி',
   flagVerse: 'வசனக் குறிப்பு',

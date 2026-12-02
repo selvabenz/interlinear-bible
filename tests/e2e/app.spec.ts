@@ -213,7 +213,7 @@ test('the menu closes with its button, Escape and a tap outside', async ({ page 
 test('no text spills out of the page, in either view, order or language', async ({ page }) => {
   test.skip(isPhone(page), 'widths are set explicitly on desktop');
   test.setTimeout(240_000);
-  const layers = { translit: true, gloss: true, strong: true, morph: true, esv: false, notes: true };
+  const layers = { translit: true, gloss: true, strong: true, morph: true, esv: false, notes: true, footnotes: true, xrefs: true, align: true };
   const cases = [
     { width: 320, ui: 'en' }, { width: 320, ui: 'ta' }, { width: 412, ui: 'en' }, { width: 768, ui: 'ta' }, { width: 1360, ui: 'en' }
   ];
@@ -221,7 +221,7 @@ test('no text spills out of the page, in either view, order or language', async 
     await page.setViewportSize({ width, height: 820 });
     for (const order of ['target', 'source']) {
       await page.goto('/');
-      await page.evaluate((p) => localStorage.setItem('ib-prefs', JSON.stringify(p)), { ui, order, layers });
+      await page.evaluate((p) => localStorage.setItem('ib-prefs', JSON.stringify(p)), { v: 2, ui, order, layers });
       for (const url of ['/#/', '/#/read/ta-irv/PHM/APPEAL', '/#/study/ta-irv/PHM/APPEAL', '/#/read/ta-irv/1JN/c1', '/#/settings']) {
         await page.goto(url);
         await page.reload();
@@ -415,14 +415,17 @@ test('alignment is drawn as groups: 1:1, 1:N, N:1, N:M, source-only and translat
   await manyOne.locator('.scol').nth(1).click();
   await expect(page.locator('.card-read, .card-inline, .card-panel').first()).toContainText('noun — nominative singular masculine');
 
-  // legend: counts per kind; choosing one dims the others
-  const legend = page.locator('.alegend');
-  await expect(legend.locator('.achip')).toHaveCount(6);
-  await legend.locator('.achip.a-n-1').click();
-  await expect(manyOne).not.toHaveClass(/dim/);
-  await expect(unitOf('t:1:1.1')).toHaveClass(/dim/);
-  await legend.getByRole('button', { name: 'Show all' }).click();
-  await expect(unitOf('t:1:1.1')).not.toHaveClass(/dim/);
+  // lines and notes are opt-in: nothing but the words until they are switched on in Reading settings
+  await expect(page.locator('.alegend')).toHaveCount(0);
+  await expect(manyOne.locator('.link')).toHaveCount(0);
+  await expect(page.locator('.notes')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await openSettings(page, 'Reading settings');
+  await page.getByRole('button', { name: 'Alignment lines' }).click();
+  await page.getByRole('button', { name: 'Study notes' }).click();
+  await expect(manyOne.locator('.link')).toHaveCount(1);
+  await expect(page.locator('.notes').first()).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // source order: the same groups from the Greek side, with the added Tamil word in place
   await page.evaluate(() => {

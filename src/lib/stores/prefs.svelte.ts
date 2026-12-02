@@ -7,8 +7,13 @@ export interface Layers {
   strong: boolean;
   morph: boolean;
   esv: boolean;
+  /** study notes under a verse (untranslated source words, study marks, added words) */
   notes: boolean;
-  /** alignment type on each unit (1:1, 1:2 …), link brackets and the legend */
+  /** the translation's footnotes under a verse */
+  footnotes: boolean;
+  /** the translation's cross-references under a verse */
+  xrefs: boolean;
+  /** the thin rule tying an alignment group together (and its 1:2 count in Study view) */
   align: boolean;
 }
 
@@ -19,6 +24,8 @@ export const NAV_STYLES: NavStyle[] = ['rail', 'tabs', 'ring'];
 export const THEMES: Theme[] = ['system', 'light', 'dark', 'sepia'];
 
 export interface Prefs {
+  /** settings version; raised when a default changes and saved values must follow it once */
+  v: number;
   ui: UiLang;
   /** colour theme; 'system' follows the device's light/dark setting */
   theme: Theme;
@@ -39,11 +46,13 @@ export interface Prefs {
 }
 
 const KEY = 'ib-prefs';
+const VERSION = 2;
 const DEFAULTS: Prefs = {
+  v: VERSION,
   ui: 'en',
   theme: 'system',
   navStyle: 'rail',
-  layers: { translit: true, gloss: true, strong: true, morph: true, esv: false, notes: true, align: true },
+  layers: { translit: true, gloss: true, strong: true, morph: true, esv: false, notes: false, footnotes: false, xrefs: false, align: false },
   order: 'target',
   taSize: 16,
   srcSize: 15.5,
@@ -61,7 +70,10 @@ function load(): Prefs {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const p = JSON.parse(raw);
-      return { ...DEFAULTS, ...p, layers: { ...DEFAULTS.layers, ...(p.layers ?? {}) }, sources: { ...(p.sources ?? {}) } };
+      const layers = { ...DEFAULTS.layers, ...(p.layers ?? {}) };
+      // v2: lines, notes, footnotes and cross-references became opt-in — applied once to saved settings
+      if ((p.v ?? 1) < 2) Object.assign(layers, { notes: false, footnotes: false, xrefs: false, align: false });
+      return { ...DEFAULTS, ...p, v: VERSION, layers, sources: { ...(p.sources ?? {}) } };
     }
   } catch {
     /* private mode or corrupt value: use defaults */
