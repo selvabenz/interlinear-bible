@@ -502,14 +502,15 @@
   {@const flag = flags[fk]}
   {@const hasFinding = row.notes.some((n) => n.tone === 'flag')}
   <div class="verse {mode}" id="v{row.ref}">
-    <div class="vrow">
-      <div class="vnum">
+    <div class="vrow" dir={prefs.order === 'source' && srcRtl ? 'rtl' : undefined}>
+      <div class="vnum" dir="ltr" class:lead={prefs.order === 'source'}
+        style:--lead={prefs.order === 'source' ? `${(prefs.layers.strong ? 14 : 0) + (prefs.layers.translit ? 17 : 0) + (mode === 'study' && prefs.layers.align ? 13 : 0)}px` : undefined}>
         <span class="mono num">{row.label}</span>
         {#if hasFinding}<span class="mark" title="Study mark on this verse">◆</span>{/if}
         <button class="flagbtn" class:on={!!flag} data-print="hide" title={L.flag} aria-label={L.flag}
           onclick={() => (flagOpen = flagOpen === row.ref ? null : row.ref)}>⚑</button>
       </div>
-      <div class="vbody">
+      <div class="vbody" dir="ltr">
         <div class="words" dir={prefs.order === 'source' && srcRtl ? 'rtl' : undefined}>
           {#each row.units as unit (unit.id)}
             {#if unit.br && prefs.order === 'target'}<span class="br"></span>{/if}
@@ -866,7 +867,14 @@
 
   /* verse */
   .verse.read {
-    margin-bottom: 22px;
+    margin-bottom: 14px;
+    --unit-row-gap: 22px;
+    --unit-col-gap: 10px;
+  }
+  .read .vhead {
+    text-align: center;
+    font-style: italic;
+    border-bottom: none;
   }
   .verse.study {
     padding: 10px 0 12px;
@@ -888,6 +896,14 @@
   .num {
     font-size: 12px;
     color: var(--muted-5);
+  }
+  /* source order: the number sits on the line of the source words, below the rows above them */
+  .vnum.lead {
+    padding-top: calc(10px + var(--lead, 0px));
+  }
+  .vnum.lead .num {
+    font-weight: 600;
+    color: var(--gold);
   }
   .mark {
     color: var(--mark);
@@ -1410,6 +1426,12 @@
     }
     .vrow {
       gap: 14px;
+    }
+  }
+  @media (max-width: 600px) {
+    .verse.read {
+      --unit-row-gap: 14px;
+      --unit-col-gap: 2px;
     }
   }
   @media (max-width: 380px) {

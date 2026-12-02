@@ -75,7 +75,7 @@
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
-  --read-w: 46rem;
+  --read-w: 64rem; /* wide enough for a dozen interlinear columns on a line */
 
   color-scheme: light;
 }

@@ -392,7 +392,7 @@ test('alignment is drawn as groups: 1:1, 1:N, N:1, N:M, source-only and translat
   await expect(oneMany).toHaveAttribute('data-align', '1:N');
   await expect(oneMany.locator('.ta-w')).toHaveCount(2);
   await expect(oneMany.locator('.scol')).toHaveCount(1);
-  await expect(oneMany.locator('.atype')).toHaveText('1:2');
+  await expect(oneMany).toHaveAttribute('data-count', '1:2');
   await expect(oneMany).toContainText('desmios');
   // N:1 — two Greek words, each with its own gloss and Strong's, under one Tamil word
   const manyOne = unitOf('t:1:1.7');
@@ -402,12 +402,14 @@ test('alignment is drawn as groups: 1:1, 1:N, N:1, N:M, source-only and translat
   // translation word with no source word
   const added = unitOf('t:1:1.5');
   await expect(added).toHaveAttribute('data-align', '0:1');
-  await expect(added.locator('.atype')).toHaveText('∅:1');
+  await expect(added).toHaveAttribute('data-count', '∅:1');
+  await expect(added.locator('.ta-w')).toHaveClass(/added/); // printed in [brackets]
   await expect(added).toContainText('Required by the grammar');
   // source word with no translation word is now in the text, not only in the notes
   const untranslated = page.locator('[id="v1:2"] .stack[data-align="1:0"]');
   await expect(untranslated).toContainText('G0027');
-  await expect(untranslated.locator('.atype')).toHaveText('1:∅');
+  await expect(untranslated).toHaveAttribute('data-count', '1:∅');
+  await expect(untranslated.locator('.ta-w.null')).toHaveText('–');
 
   // each Greek word of a group can be opened on its own
   await manyOne.locator('.scol').nth(1).click();

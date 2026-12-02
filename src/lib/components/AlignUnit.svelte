@@ -1,11 +1,12 @@
 <script lang="ts">
   /**
-   * One alignment unit of the interlinear: the translation word(s) of an alignment group and
-   * the source word(s) they render, drawn as one block. A bracket between the two bands shows
-   * the shape of the link (1:1, 1:N, N:1, N:M); a word with nothing on the other side stands
-   * over (or under) ∅. Counts are written source:target.
+   * One alignment unit of the interlinear, laid out like a printed interlinear: a column per
+   * source word with the translation word(s) of its alignment group directly beneath (or above,
+   * in translation order). The shape shows the kind of link: a phrase under one word (1:N), one
+   * word under a rule spanning several (N:1), a dash for a source word left untranslated (1:∅),
+   * [brackets] for a word the translation added (∅:1).
    */
-  import { alignCount, type AlignUnit, type Order } from '../data/align';
+  import { alignCount, type AlignUnit, type Order, type SCell } from '../data/align';
   import type { Item } from '../data/model';
   import type { Layers } from '../stores/prefs.svelte';
 
@@ -37,6 +38,37 @@
   const upMany = $derived((tFirst ? unit.tgt.length : unit.src.length) > 1);
   const downMany = $derived((tFirst ? unit.src.length : unit.tgt.length) > 1);
   const stJoined = $derived(unit.src.map((c) => c.st).filter(Boolean).join(' '));
+  /** one column per source word; a single empty column when there is none */
+  const cols = $derived<(SCell | null)[]>(unit.src.length ? unit.src : [null]);
+  type Row = 'type' | 'stTop' | 'st' | 'tr' | 'src' | 'link' | 'ta' | 'gl' | 'mo' | 'cross';
+  /**
+   * The rows of the unit, top to bottom. Source order follows the printed interlinear:
+   * Strong's · transliteration · source word · translation · gloss · parsing.
+   */
+  const rows = $derived.by(() => {
+    const r: Row[] = [];
+    if (layers.align && mode === 'study') r.push('type');
+    if (tFirst) {
+      if (mode === 'study' && layers.strong) r.push('stTop');
+      r.push('ta');
+      if (layers.align) r.push('link');
+      r.push('src');
+      if (layers.translit) r.push('tr');
+      if (layers.gloss) r.push('gl');
+      if (mode === 'read' && layers.strong) r.push('st');
+      if (layers.morph) r.push('mo');
+    } else {
+      if (layers.strong) r.push('st');
+      if (layers.translit) r.push('tr');
+      r.push('src');
+      if (layers.align) r.push('link');
+      r.push('ta');
+      if (layers.gloss) r.push('gl');
+      if (layers.morph) r.push('mo');
+    }
+    if (unit.crossTo && unit.crossRef) r.push('cross');
+    return r;
+  });
 
   function hover() {
     const t = unit.tgt.map((c) => c.text).join(' ') || '∅';
@@ -60,44 +92,11 @@
   }
 </script>
 
-{#snippet tband()}
-  <span class="band tband" class:second={!tFirst} dir={srcRtl ? 'ltr' : undefined}>
-    {#each unit.tgt as c (c.key)}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <span class="row ta-w" class:muted={tgtMuted} class:on={sel === c.key} role="button" tabindex="-1" data-key={c.key}
-        aria-pressed={sel === c.key} onclick={(e) => pick(e, c.key)} onkeydown={(e) => onkey(e, c.key)}>{c.text}</span>
-    {:else}
-      <span class="row ta-w null" aria-label="no translation word">∅</span>
-    {/each}
-  </span>
-{/snippet}
-
-{#snippet sband()}
-  <span class="band sband" class:main={!tFirst} dir={srcRtl ? 'rtl' : undefined}>
-    {#each unit.src as c (c.key)}
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <span class="scol" class:muted={srcMuted} class:on={sel === c.key} role="button" tabindex="-1" data-key={c.key}
-        aria-pressed={sel === c.key} onclick={(e) => pick(e, c.key)} onkeydown={(e) => onkey(e, c.key)}>
-        {#if mode === 'study' && layers.strong && !tFirst}<span class="row st" dir="ltr">{c.st}</span>{/if}
-        <span class="row src-w" dir={srcRtl ? 'rtl' : undefined}>{c.w}</span>
-        {#if layers.translit}<span class="row tr" dir="ltr">{c.tr}</span>{/if}
-        {#if layers.gloss}<span class="row gl" dir="ltr">{c.gl}</span>{/if}
-        {#if mode === 'read' && layers.strong}<span class="row st" dir="ltr">{c.st}</span>{/if}
-        {#if layers.morph}<span class="row mo" dir="ltr">{c.mo}</span>{/if}
-      </span>
-    {:else}
-      <span class="scol none">
-        {#if mode === 'study' && layers.strong && !tFirst}<span class="row st"></span>{/if}
-        <span class="row src-w null" aria-label="no source word">∅</span>
-        {#if layers.translit}<span class="row tr"></span>{/if}
-        {#if layers.gloss}<span class="row gl" dir="ltr">{unit.note ?? ''}</span>{/if}
-        {#if mode === 'read' && layers.strong}<span class="row st"></span>{/if}
-        {#if layers.morph}<span class="row mo"></span>{/if}
-      </span>
-    {/each}
-  </span>
-{/snippet}
-
+<!--
+  The unit is a grid: one column per source word, one row per layer. Layers that belong to the
+  whole group (the translation words, the link rule, the type) span every column; a source
+  column leaves an empty slot in those rows, so its own rows line up around them.
+-->
 <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
 <span
   class="stack {mode} a-{cls}"
@@ -109,44 +108,89 @@
   class:src-first={!tFirst}
   class:typed={layers.align}
   data-align={unit.type}
+  data-count={alignCount(unit)}
+  dir={srcRtl ? 'rtl' : undefined}
+  title={layers.align ? (unit.cont ? `${typeTitle} — ${contTitle}` : typeTitle) : undefined}
+  style="grid-template-rows: repeat({rows.length}, auto); grid-template-columns: repeat({cols.length}, auto)"
   onclick={() => onselect(unit.nav.includes(sel ?? '') ? sel! : unit.nav[0])}
   onmouseenter={hover}
 >
-  {#if layers.align}
-    <span class="row atype" dir="ltr" title={unit.cont ? `${typeTitle} — ${contTitle}` : typeTitle}>{alignCount(unit)}{unit.cont ? ' ↩' : ''}</span>
-  {/if}
-  {#if mode === 'study' && layers.strong && tFirst}<span class="row st top" dir="ltr">{stJoined}</span>{/if}
-  {#if tFirst}{@render tband()}{:else}{@render sband()}{/if}
-  {#if layers.align}<span class="link" class:up={upMany} class:down={downMany} aria-hidden="true"></span>{/if}
-  {#if tFirst}{@render sband()}{:else}{@render tband()}{/if}
-  {#if unit.crossTo && unit.crossRef}
-    <button
-      class="cross"
-      title={crossTitle}
-      onclick={(e) => {
-        e.stopPropagation();
-        oncross(unit.crossRef!);
-      }}>↗ {unit.crossTo}</button
-    >
-  {/if}
+  {#each cols as c, j (c?.key ?? 'none')}
+    {#if c}
+      <span class="scol" class:muted={srcMuted} class:on={sel === c.key} role="button" tabindex="-1" data-key={c.key}
+        style="grid-column: {j + 1}" aria-pressed={sel === c.key} onclick={(e) => pick(e, c.key)} onkeydown={(e) => onkey(e, c.key)}>
+        {#each rows as kind (kind)}
+          {#if kind === 'st'}<span class="row st" dir="ltr">{c.st}</span>
+          {:else if kind === 'tr'}<span class="row tr" dir="ltr">{c.tr}</span>
+          {:else if kind === 'src'}<span class="row src-w" dir={srcRtl ? 'rtl' : undefined}>{c.w}</span>
+          {:else if kind === 'gl'}<span class="row gl" dir="ltr">{c.gl}</span>
+          {:else if kind === 'mo'}<span class="row mo" dir="ltr">{c.mo}</span>
+          {:else}<span class="slot"></span>{/if}
+        {/each}
+      </span>
+    {:else}
+      <!-- a translation word with no source word: the source rows stay empty -->
+      <span class="scol none" style="grid-column: 1">
+        {#each rows as kind (kind)}
+          {#if kind === 'st' || kind === 'tr' || kind === 'mo'}<span class="row {kind}"></span>
+          {:else if kind === 'src'}<span class="row src-w" aria-label="no source word"></span>
+          {:else if kind === 'gl'}<span class="row gl" dir="ltr" title={unit.note}>{unit.note ?? ''}</span>
+          {:else}<span class="slot"></span>{/if}
+        {/each}
+      </span>
+    {/if}
+  {/each}
+  {#each rows as kind, i (kind)}
+    {#if kind === 'type'}
+      <span class="row atype span" dir="ltr" style="grid-row: {i + 1}">{alignCount(unit)}{unit.cont ? ' ↩' : ''}</span>
+    {:else if kind === 'stTop'}
+      <span class="row st top span" dir="ltr" style="grid-row: {i + 1}">{stJoined}</span>
+    {:else if kind === 'link'}
+      <span class="link span" class:up={upMany} class:down={downMany} aria-hidden="true" style="grid-row: {i + 1}"></span>
+    {:else if kind === 'ta'}
+      <span class="tband span" class:second={!tFirst} dir="ltr" style="grid-row: {i + 1}">
+        {#each unit.tgt as c (c.key)}
+          <span class="row ta-w" class:added={!unit.src.length} class:muted={tgtMuted} class:on={sel === c.key} role="button" tabindex="-1" data-key={c.key}
+            aria-pressed={sel === c.key} onclick={(e) => pick(e, c.key)} onkeydown={(e) => onkey(e, c.key)}>{c.text}</span>
+        {:else}
+          <span class="row ta-w null" aria-label="no translation word">–</span>
+        {/each}
+      </span>
+    {:else if kind === 'cross'}
+      <button
+        class="cross span"
+        style="grid-row: {i + 1}"
+        title={crossTitle}
+        onclick={(e) => {
+          e.stopPropagation();
+          oncross(unit.crossRef!);
+        }}>↗ {unit.crossTo}</button
+      >
+    {/if}
+  {/each}
 </span>
 
 <style>
   /*
-   * A unit is a column: [type] · first band · bracket · second band. Rows keep one line
-   * height each so units on a line stay aligned; a band only wraps when the unit alone is wider
-   * than the whole line, so nothing ever spills out of the text column.
+   * Laid out the way a printed interlinear is: each source word is a column, and what renders
+   * it sits directly beneath. How the two sides meet is shown by the shape alone —
+   *   1:1  a word under a word            N:1  one word under a rule spanning several
+   *   1:N  a phrase under one word        N:M  a phrase under a rule spanning several
+   *   1:∅  a dash where the word would be ∅:1  the word in [brackets], no source over it
+   * Rows keep one line height each so units on a line stay aligned.
    */
   .stack {
     --a: var(--muted-6); /* colour of this unit's alignment type */
-    display: inline-flex;
-    flex-direction: column;
-    align-items: stretch;
+    display: inline-grid;
+    justify-items: start;
+    align-items: start;
+    column-gap: 12px;
     min-width: 0;
     max-width: 100%;
     text-align: start;
-    margin: 0 3px 6px 0;
-    padding: 3px 6px 4px;
+    margin-block: 0 var(--unit-row-gap, 20px);
+    margin-inline: 0 var(--unit-col-gap, 8px);
+    padding: 3px 7px 4px;
     border-radius: 8px;
     cursor: pointer;
     background: transparent;
@@ -164,15 +208,6 @@
   .a-0-1 {
     --a: var(--muted-4);
   }
-  /* groups of several words read as one block even when nothing is selected */
-  .typed.a-1-n,
-  .typed.a-n-1,
-  .typed.a-n-m {
-    background: var(--accent-wash);
-  }
-  .typed.a-1-0 {
-    background: var(--gold-soft);
-  }
   @media (hover: hover) {
     .stack:hover {
       background: var(--hover);
@@ -187,22 +222,34 @@
   .stack.dim {
     opacity: 0.28;
   }
-  .band {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    column-gap: 9px;
+  .span {
+    grid-column: 1 / -1;
     min-width: 0;
     max-width: 100%;
   }
   .scol {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: flex-start;
+    grid-row: 1 / -1;
+    display: grid;
+    grid-template-rows: subgrid;
+    justify-items: start;
     min-width: 0;
     max-width: 100%;
     border-radius: 5px;
     outline: none;
+  }
+  .slot {
+    display: block;
+  }
+  .tband {
+    position: relative; /* above the source columns, which pass behind this row */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: 0.4em;
+  }
+  .stack[dir='rtl'].src-first .tband {
+    justify-self: stretch;
+    justify-content: flex-end;
   }
   .scol:focus-visible,
   .ta-w:focus-visible {
@@ -218,7 +265,7 @@
     content: '\00a0';
   }
 
-  /* alignment type and bracket */
+  /* alignment type (study view) and the rule that ties a group together */
   .atype {
     font-family: var(--f-mono);
     font-size: 9.5px;
@@ -232,22 +279,24 @@
   }
   .link {
     display: block;
+    justify-self: stretch;
     box-sizing: border-box;
     height: 5px;
     margin: 1px 0 2px;
     border: 0 solid var(--a);
+    opacity: 0.7;
   }
   /* several words above: a bracket opening upwards; several below: opening downwards */
   .link.up {
-    border-width: 0 1.5px 1.5px;
+    border-width: 0 1px 1px;
     border-radius: 0 0 4px 4px;
   }
   .link.down {
-    border-width: 1.5px 1.5px 0;
+    border-width: 1px 1px 0;
     border-radius: 4px 4px 0 0;
   }
   .link.up.down {
-    border-width: 1.5px;
+    border-width: 1px;
     border-radius: 3px;
   }
   .cont .link {
@@ -277,6 +326,18 @@
   .scol.on .src-w {
     color: var(--gold);
   }
+  /* a word the translation added: [bracketed], as interlinears print it */
+  .ta-w.added {
+    color: var(--muted-2);
+  }
+  .ta-w.added::before {
+    content: '[';
+    color: var(--muted-5);
+  }
+  .ta-w.added::after {
+    content: ']';
+    color: var(--muted-5);
+  }
 
   /* source word */
   .src-w {
@@ -294,27 +355,25 @@
     font-size: calc(var(--src-size) + 3px);
     line-height: calc((var(--src-size) + 3px) * 1.5);
     min-height: calc((var(--src-size) + 3px) * 1.5);
-    align-self: stretch;
-    text-align: right;
   }
-  .sband.main .src-w {
-    font-size: calc(var(--src-size) + 2px);
-    min-height: calc((var(--src-size) + 2px) * 1.5);
-    line-height: calc((var(--src-size) + 2px) * 1.5);
-    color: var(--ink);
-  }
-  .sband.main .src-w[dir='rtl'] {
+  /* source order: the source word is the line being read, so it is the large one */
+  .src-first .src-w {
     font-size: calc(var(--src-size) + 5px);
     min-height: calc((var(--src-size) + 5px) * 1.5);
     line-height: calc((var(--src-size) + 5px) * 1.5);
+    color: var(--ink);
   }
-  .sband.main .scol.on .src-w {
+  .src-first .src-w[dir='rtl'] {
+    font-size: calc(var(--src-size) + 9px);
+    min-height: calc((var(--src-size) + 9px) * 1.5);
+    line-height: calc((var(--src-size) + 9px) * 1.5);
+  }
+  .src-first .scol.on .src-w {
     color: var(--gold);
   }
   .tband.second .ta-w {
     font-weight: 400;
-    color: var(--ink-3);
-    font-size: calc(var(--ta-size) - 1px);
+    color: var(--accent-ink);
   }
   .tband.second .ta-w.on {
     color: var(--gold);
@@ -325,7 +384,7 @@
     font-weight: 400 !important;
   }
   .null {
-    color: var(--a) !important;
+    color: var(--muted-5) !important;
     font-family: var(--f-ui) !important;
     font-weight: 400 !important;
     cursor: default;
@@ -334,9 +393,9 @@
   .tr {
     font-family: var(--f-gr);
     font-style: italic;
-    font-size: 12px;
-    min-height: 16px;
-    line-height: 16px;
+    font-size: 12.5px;
+    min-height: 17px;
+    line-height: 17px;
     color: var(--muted);
   }
   .gl {
@@ -344,6 +403,15 @@
     min-height: 16px;
     line-height: 16px;
     color: var(--gloss);
+  }
+  /* the reason a word was added keeps its row but is not printed: it is in the tooltip and the word's detail */
+  .none .gl {
+    width: 0;
+    min-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+    opacity: 0; /* the brackets already say it was added; the reason is the tooltip */
   }
   .study .gl {
     color: var(--ink-2);
@@ -366,7 +434,8 @@
     color: var(--muted-2);
   }
   .cross {
-    align-self: flex-start;
+    position: relative;
+    justify-self: start;
     margin-top: 2px;
     padding: 1px 6px;
     border: none;
@@ -379,5 +448,11 @@
   .read .cross {
     background: var(--gold-soft);
     color: var(--gold);
+  }
+  @media (max-width: 600px) {
+    .stack {
+      column-gap: 8px;
+      padding-inline: 4px;
+    }
   }
 </style>
