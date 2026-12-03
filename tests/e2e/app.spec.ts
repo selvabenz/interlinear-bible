@@ -439,3 +439,19 @@ test('alignment is drawn as groups: 1:1, 1:N, N:1, N:M, source-only and translat
   await expect(brother.locator('.ta-w')).toHaveText('சகோதரனாகிய');
   await expect(unitOf('t:1:1.5')).toHaveAttribute('data-align', '0:1');
 });
+
+test('the import and settings pages have a way back', async ({ page }) => {
+  // opened directly: back goes to the library
+  await page.goto('/#/import');
+  await page.getByRole('link', { name: 'Back' }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  // reached from a book: back returns to that book
+  await page.goto('/#/read/ta-irv/PHM/GREETING');
+  await page.waitForSelector('.stack');
+  await page.evaluate(() => (location.hash = '#/import'));
+  await page.getByRole('link', { name: 'Back' }).click();
+  await expect(page).toHaveURL(/#\/read\/ta-irv\/PHM\/GREETING/);
+  await page.evaluate(() => (location.hash = '#/settings'));
+  await page.getByRole('link', { name: 'Back' }).click();
+  await expect(page).toHaveURL(/#\/read\/ta-irv\/PHM\/GREETING/);
+});

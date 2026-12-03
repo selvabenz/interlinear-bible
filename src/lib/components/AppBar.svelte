@@ -1,3 +1,9 @@
+<script lang="ts" module>
+  // has the reader moved between pages in this visit? then "back" can really go back
+  let moved = false;
+  if (typeof addEventListener === 'function') addEventListener('hashchange', () => (moved = true));
+</script>
+
 <script lang="ts">
   /**
    * The slim bar at the top of every page: the menu button, a title and (usually) search.
@@ -11,14 +17,23 @@
   interface Props {
     menuLabel: string;
     onmenu: () => void;
+    /** pages off the main path (import, settings): a back arrow, labelled with this */
+    backLabel?: string;
     /** widest the bar's content gets, to line up with the page below */
     width?: string;
     children?: Snippet;
     actions?: Snippet;
   }
-  let { menuLabel, onmenu, width = '1400px', children, actions }: Props = $props();
+  let { menuLabel, onmenu, backLabel, width = '1400px', children, actions }: Props = $props();
 
   let hidden = $state(false);
+
+  /** Back to where the reader came from; to the library when this page was opened directly. */
+  function back(e: MouseEvent) {
+    if (!moved) return; // the link itself goes to the library
+    e.preventDefault();
+    history.back();
+  }
   let bar: HTMLElement;
 
   onMount(() => {
@@ -46,6 +61,9 @@
 
 <header class="appbar" class:hidden bind:this={bar} data-print="hide" onfocusin={() => (hidden = false)}>
   <div class="inner" style:max-width={width}>
+    {#if backLabel}
+      <a class="icon-btn back" href="#/" onclick={back} aria-label={backLabel} title={backLabel}><Icon name="back" /></a>
+    {/if}
     <button class="icon-btn" onclick={onmenu} aria-label={menuLabel} title={menuLabel}><Icon name="menu" /></button>
     <div class="center">{@render children?.()}</div>
     {#if actions}<div class="actions">{@render actions()}</div>{/if}

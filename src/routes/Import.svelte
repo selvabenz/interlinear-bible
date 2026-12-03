@@ -195,7 +195,7 @@
 </script>
 
 <div class="page">
-  <AppBar menuLabel={L.menu} onmenu={() => (menuOpen = true)} width="860px">
+  <AppBar menuLabel={L.menu} onmenu={() => (menuOpen = true)} backLabel={L.back} width="860px">
     <h1>{T.title}</h1>
   </AppBar>
 
