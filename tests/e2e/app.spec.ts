@@ -393,6 +393,8 @@ test('world-language search accepts Zeme Naga and preserves a short translation 
   await expect(page.locator('#import-languages option')).toHaveAttribute('value', 'Zeme Naga (nzm)');
   await page.getByLabel('Language', { exact: true }).fill('Zeme Naga (nzm)');
   await expect(page.getByTestId('import-details')).toContainText('Selected: Zeme Naga (nzm)');
+  // Published translations are selected automatically. This case explicitly creates another one.
+  await page.getByRole('combobox', { name: 'Translation', exact: true }).selectOption('new');
   await expect(page.getByLabel('Translation name')).toHaveValue('ZBP');
   await context.setOffline(false);
   await page.getByRole('button', { name: 'Check files' }).click();
@@ -454,6 +456,7 @@ for (const newLanguage of [false, true]) test(`a maintainer publishes ${newLangu
   test.skip(isPhone(page), 'file picking is covered on desktop');
   // GitHub API, mocked: record what the app sends
   const sent: { method: string; path: string; body: Record<string, unknown> | null }[] = [];
+  const repositoryCatalog = JSON.parse(readFileSync(join(ROOT, 'content/catalog.json'), 'utf8'));
   const oldMap = JSON.stringify({ overrides: { '1:1#2': null } });
   await page.route('https://api.github.com/**', async (route) => {
     const req = route.request();
@@ -465,7 +468,7 @@ for (const newLanguage of [false, true]) test(`a maintainer publishes ${newLangu
     if (path === '/user') return json(200, { login: 'maintainer' });
     if (path.endsWith('/git/ref/heads/main')) return json(200, { object: { sha: 'base' } });
     if (path.endsWith('/git/commits/base')) return json(200, { tree: { sha: 'basetree' } });
-    if (path.endsWith('/contents/content/catalog.json')) return json(200, { content: Buffer.from(readFileSync(join(ROOT, 'content/catalog.json'), 'utf8')).toString('base64'), encoding: 'base64' });
+    if (path.endsWith('/contents/content/catalog.json')) return json(200, { content: Buffer.from(JSON.stringify(repositoryCatalog)).toString('base64'), encoding: 'base64' });
     if (path.includes('/contents/content/maps/')) return json(200, { content: Buffer.from(oldMap).toString('base64'), encoding: 'base64' });
     if (path.includes('/contents/')) return json(404, { message: 'Not Found' });
     if (path.endsWith('/git/blobs')) return json(201, { sha: `blob${sent.length}` });
@@ -504,8 +507,8 @@ for (const newLanguage of [false, true]) test(`a maintainer publishes ${newLangu
   expect(blobs.find((b) => b.includes('"auto"'))).toContain('"1:1#2": null');
   if (newLanguage) {
     const catalog = JSON.parse(blobs.find((b) => b.includes('"translations"'))!);
-    expect(catalog.translations.map((t: { id: string }) => t.id)).toEqual(['ta-irv', 'hi-irv-hindi']);
-    expect(catalog.translations[1]).toMatchObject({ language: 'hi', name: 'IRV Hindi', licence: 'CC BY 4.0', attribution: 'Example' });
+    expect(catalog.translations.slice(0, -1)).toEqual(repositoryCatalog.translations);
+    expect(catalog.translations.at(-1)).toMatchObject({ id, language: 'hi', name: 'IRV Hindi', licence: 'CC BY 4.0', attribution: 'Example' });
   }
   const pr = sent.find((s) => s.path.endsWith('/pulls'))!.body!;
   expect(pr).toMatchObject({ base: 'main', title: `content(3JN): 3 John (${id})` });
