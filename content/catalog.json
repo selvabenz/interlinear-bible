@@ -20,6 +20,26 @@
           "hbo-uhb"
         ]
       }
+    },
+    {
+      "id": "nzm-bible-zeme-naga",
+      "name": "Bible Zeme Naga",
+      "shortName": "Bible Zeme Naga",
+      "language": "nzm",
+      "dir": "ltr",
+      "licence": "CC BY-SA 4.0",
+      "attribution": "Zeme",
+      "url": "",
+      "sources": {
+        "NT": [
+          "grc-tr",
+          "grc-ugnt"
+        ],
+        "OT": [
+          "hbo-wlc",
+          "hbo-uhb"
+        ]
+      }
     }
   ],
   "sources": [
