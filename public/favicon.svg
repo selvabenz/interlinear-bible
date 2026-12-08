@@ -1,13 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#2c6f6b"/>
-  <!-- open book -->
-  <path d="M10 17c6-3 13-3 22 2 9-5 16-5 22-2v31c-6-3-13-3-22 2-9-5-16-5-22-2z" fill="#fffdf8"/>
-  <path d="M32 19v31" stroke="#2c6f6b" stroke-width="2"/>
-  <!-- two lines of text, one over the other: the interlinear -->
-  <g stroke-linecap="round">
-    <path d="M15 25.5h12M37 25.5h12" stroke="#1f2a33" stroke-width="3"/>
-    <path d="M15 30.5h9M37 30.5h9" stroke="#4c9a94" stroke-width="2.2"/>
-    <path d="M15 38h12M37 38h12" stroke="#1f2a33" stroke-width="3"/>
-    <path d="M15 43h9M37 43h9" stroke="#4c9a94" stroke-width="2.2"/>
+  <defs>
+    <linearGradient id="cover" x1="8" y1="0" x2="56" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2c6f6b"/>
+      <stop offset="1" stop-color="#123e3c"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#cover)"/>
+  <!-- A cross rises from the meeting point of the two languages. -->
+  <path d="M32 10v16m-6-10h12" fill="none" stroke="#e8bf73" stroke-width="3" stroke-linecap="round"/>
+  <!-- Curved pages and the lower cover form an open Bible. -->
+  <path d="M10 27v23c8-2 15 0 22 4 7-4 14-6 22-4V27" fill="none" stroke="#73aaa0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11 23c7-1 14 1 19.5 5v21C24 45 18 43 11 44V23Z" fill="#fffdf8"/>
+  <path d="M53 23c-7-1-14 1-19.5 5v21C40 45 46 43 53 44V23Z" fill="#e8f0e8"/>
+  <!-- Paired source and translation lines echo the interlinear reading view. -->
+  <g fill="none" stroke-linecap="round">
+    <path d="m16 30 10 3m12 0 10-3" stroke="#2c6f6b" stroke-width="2.4"/>
+    <path d="m16 34 7 2m18 0 7-2" stroke="#b08745" stroke-width="1.8"/>
+    <path d="m16 39 10 3m12 0 10-3" stroke="#2c6f6b" stroke-width="2.4"/>
   </g>
 </svg>

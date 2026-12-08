@@ -115,7 +115,7 @@
 
   <main class="main">
     <section class="hero">
-      <span class="logo" aria-hidden="true"><Icon name="book" size={22} /></span>
+      <img class="logo" src="./favicon.svg" alt="" width="48" height="48" />
       <div>
         <h1>{L.heroTitle}</h1>
         <p>
@@ -229,15 +229,11 @@
     margin-bottom: 22px;
   }
   .logo {
-    display: inline-flex;
+    display: block;
     flex: 0 0 auto;
-    width: 42px;
-    height: 42px;
-    align-items: center;
-    justify-content: center;
+    width: 48px;
+    height: 48px;
     border-radius: 12px;
-    background: var(--accent);
-    color: var(--on-accent);
   }
   .hero h1 {
     font-family: var(--f-gr);
@@ -406,7 +402,9 @@
   }
   @media (max-width: 599px) {
     .logo {
-      display: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
     }
   }
 </style>
