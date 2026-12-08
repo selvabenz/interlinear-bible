@@ -18,13 +18,22 @@
   let error = $state('');
   let saving = $state<Record<string, string>>({});
   let menuOpen = $state(false);
+  let refreshing = $state(false);
 
   onMount(() => {
-    loadCatalog()
-      .then((c) => (catalog = c))
-      .catch((e) => (error = (e as Error).message));
-    listLocalBooks().then((b) => (local = b));
+    void refreshLibrary();
   });
+
+  async function refreshLibrary() {
+    if (refreshing) return;
+    refreshing = true;
+    try {
+      catalog = await loadCatalog(true);
+      local = await listLocalBooks();
+      error = '';
+    } catch (e) { error = (e as Error).message; }
+    finally { refreshing = false; }
+  }
 
   const translations = $derived(catalog?.translations ?? []);
   const trId = $derived(
@@ -117,6 +126,17 @@
       </div>
     </section>
 
+    <div class="library-controls">
+      <label class="translation-picker" for="library-translation">
+        <span>{L.translation}</span>
+        <select id="library-translation" class="input" value={trId} disabled={!translations.length}
+          onchange={(e) => (prefs.translation = e.currentTarget.value)}>
+          {#each translations as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
+        </select>
+      </label>
+      <button class="btn" disabled={refreshing} onclick={refreshLibrary}>{refreshing ? L.refreshingLibrary : L.refreshLibrary}</button>
+    </div>
+
     {#if error}
       <p class="err">{L.loadError} ({error})</p>
     {/if}
@@ -193,6 +213,9 @@
 <AppMenu bind:open={menuOpen} />
 
 <style>
+  .library-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; max-width: 760px; margin-bottom: 18px; }
+  .translation-picker { display: grid; gap: 6px; flex: 1 1 240px; min-width: 0; font-size: 13px; }
+  .translation-picker select { width: 100%; min-width: 0; }
   .main {
     max-width: 1100px;
     margin: 0 auto;

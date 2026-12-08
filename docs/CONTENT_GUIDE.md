@@ -125,6 +125,11 @@ the data and the app and publishes them. Readers get the new book the next time 
 library; the app itself does not need a new release, because Bible data is fetched and cached
 separately from the app shell.
 
+To read a published translation, choose it in the **Translation** selector at the top of the
+library, then press **Read** on its book. **Refresh books** checks for newly published books
+and translations without changing your selection. The selected translation is remembered on
+this device.
+
 ### Updating a book
 
 Replace its files in `content/` and push the same way. Readers who saved the book for offline

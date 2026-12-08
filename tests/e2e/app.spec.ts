@@ -51,6 +51,34 @@ test('library lists the available book and opens the reading view', async ({ pag
   await expect(first).toContainText('G5547');
 });
 
+test.describe('discovering published translations', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('the library refreshes new translations and remembers the selected Ruth edition', async ({ page }) => {
+    const catalog = await (await page.request.get('/data/catalog.json')).json();
+    let latest = false;
+    await page.route('**/data/catalog.json', (route) => route.fulfill({
+      json: latest ? catalog : { ...catalog, translations: catalog.translations.filter((t: { id: string }) => t.id === 'ta-irv'), books: catalog.books.filter((b: { translation: string }) => b.translation === 'ta-irv') }
+    }));
+    await page.goto('/#/');
+    const picker = page.getByRole('combobox', { name: 'Translation', exact: true });
+    await expect(picker).toHaveValue('ta-irv');
+    await expect(picker.locator('option')).toHaveCount(1);
+    latest = true;
+    await page.getByRole('button', { name: 'Refresh books', exact: true }).click();
+    await picker.selectOption('nzm-bible-zeme-naga');
+    const ruth = page.locator('article.book').filter({ hasText: 'Ruth' });
+    await expect(ruth).toBeVisible();
+    await expect(page.locator('article.book').filter({ hasText: 'Philemon' })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await page.reload();
+    await expect(picker).toHaveValue('nzm-bible-zeme-naga');
+    await ruth.getByRole('link', { name: 'Read', exact: true }).click();
+    await expect(page).toHaveURL(/read\/nzm-bible-zeme-naga\/RUT/);
+    await expect(page.locator('.stack').first()).toBeVisible();
+  });
+});
+
 test('reading view: word detail, layers, order and language', async ({ page }) => {
   await page.goto('/#/read/ta-irv/PHM/GREETING');
   const word = page.locator('.stack:has([data-key="t:1:1.1"])');
