@@ -6,7 +6,8 @@
   import { bookInfo } from '../lib/pipeline/books';
   import { loadCatalog, forgetBook } from '../lib/data/loader';
   import { saveLocalBook, listLocalBooks, deleteLocalBook, saveLocalTranslation, listLocalTranslations } from '../lib/data/local';
-  import { inspectImport, IMPORT_LANGUAGES, languageCode, languageLabel, translationId, validateTranslation, withBookNames } from '../lib/data/import-details';
+  import { inspectImport, languageCode, languageLabel, translationId, validateTranslation, withBookNames, validLanguage } from '../lib/data/import-details';
+  import { WORLD_LANGUAGES, searchLanguages, languageDirection, LANGUAGE_SOURCE } from '../lib/data/languages';
   import { readFiles, runImport, contentBundle, contentFiles, download } from '../lib/data/importer';
   import { publishPullRequest, DEFAULT_REPO } from '../lib/data/github';
   import type { WorkerResponse, WorkerBookResult } from '../lib/import.worker';
@@ -81,6 +82,7 @@
   let input: HTMLInputElement;
   let language = $state('');
   let translationName = $state('');
+  let suggestedName = '';
   let licence = $state('');
   let attribution = $state('');
   let licenceUrl = $state('');
@@ -106,8 +108,9 @@
     const matches = catalog?.translations.filter((t) => t.language.split('-')[0] === found.language) ?? [];
     translation = matches.length === 1 ? matches[0].id : 'new';
     translationName = found.language ? `${found.irv ? 'IRV' : 'Bible'} ${languageLabel(found.language)}` : '';
+    suggestedName = translationName;
     licence = found.licence; attribution = found.attribution; licenceUrl = '';
-    direction = ['ur', 'ar', 'he', 'fa'].includes(found.language) ? 'rtl' : 'ltr';
+    direction = languageDirection(found.language);
     bookNames = Object.fromEntries(found.books.map((b) => [b.id, b.name]));
     res = null; savedKeys = {}; pub = {}; languageOverride = false;
   }
@@ -115,8 +118,10 @@
   function changeLanguage() {
     const matches = catalog?.translations.filter((t) => t.language.split('-')[0] === code) ?? [];
     translation = matches.length === 1 ? matches[0].id : 'new';
-    translationName = code ? `${inspection.irv ? 'IRV' : 'Bible'} ${languageLabel(code)}` : '';
-    direction = ['ur', 'ar', 'he', 'fa'].includes(code) ? 'rtl' : 'ltr';
+    const nextName = code ? `${inspection.irv ? 'IRV' : 'Bible'} ${languageLabel(code)}` : '';
+    if (!translationName.trim() || translationName === suggestedName) translationName = nextName;
+    suggestedName = nextName;
+    direction = languageDirection(code);
   }
 
   // Editing confirmed details invalidates all preview/publish actions from the previous check.
@@ -321,7 +326,7 @@
           <label class="field" for="import-language">
             <span>{ta ? 'மொழி' : 'Language'}</span>
             <input id="import-language" aria-label={ta ? 'மொழி' : 'Language'} class="input" list="import-languages" value={language} placeholder="Choose or type a language" oninput={(e) => { language = e.currentTarget.value; languageOverride = false; changeLanguage(); }} />
-            <datalist id="import-languages">{#each IMPORT_LANGUAGES as [id, name]}<option value={name}>{id}</option>{/each}</datalist>
+            <datalist id="import-languages">{#each searchLanguages(language) as item (item.code)}<option value={`${item.name} (${item.code})`}>{item.aliases.join(' · ')}</option>{/each}</datalist>
           </label>
           <label class="field">
             <span>{T.translation}</span>
@@ -333,6 +338,7 @@
             </select>
           </label>
         </div>
+        <p class="muted small">Search {WORLD_LANGUAGES.length.toLocaleString('en')} languages by name or code. {#if validLanguage(code)}Selected: {languageLabel(code)} ({code}).{/if} <a href={LANGUAGE_SOURCE} target="_blank" rel="noopener">Language list: IANA</a></p>
         {#if inspection.books[0]}
           <p class="muted small">{inspection.books[0].language.evidence}{inspection.candidates.length > 1 ? `: ${inspection.candidates.map(languageLabel).join(', ')}` : ''}.</p>
         {/if}

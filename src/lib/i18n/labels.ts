@@ -3,6 +3,8 @@
  * screens the design did not cover. Nothing here names a particular book: book, passage and
  * language names come from the data.
  */
+import { worldLanguageLabel } from '../data/languages';
+
 export type UiLang = 'en' | 'ta';
 
 const en = {
@@ -360,11 +362,12 @@ export const CHAPTER_WORD: Record<string, string> = {
 export function langName(code: string, ui: UiLang): string {
   const known = LANG_NAME[code]?.[ui];
   if (known) return known;
-  // any other language: the name the browser knows for it, else the code itself
+  // The browser translates common names; the registry names languages absent from its locale data.
   try {
-    return new Intl.DisplayNames([ui], { type: 'language' }).of(code) ?? code;
+    const name = new Intl.DisplayNames([ui], { type: 'language' }).of(code);
+    return name && name !== code ? name : worldLanguageLabel(code);
   } catch {
-    return code;
+    return worldLanguageLabel(code);
   }
 }
 

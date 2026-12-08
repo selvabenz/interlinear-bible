@@ -3,45 +3,32 @@ import type { TranslationInfo } from '../pipeline/types';
 import { classifyFile } from '../pipeline/classify';
 import { bookInfo } from '../pipeline/books';
 import { readHeader } from '../pipeline/usfm';
-
-export const IMPORT_LANGUAGES = [
-  ['ta', 'Tamil'], ['hi', 'Hindi'], ['mr', 'Marathi'], ['ne', 'Nepali'], ['sa', 'Sanskrit'],
-  ['te', 'Telugu'], ['kn', 'Kannada'], ['ml', 'Malayalam'], ['bn', 'Bengali'], ['as', 'Assamese'],
-  ['gu', 'Gujarati'], ['pa', 'Punjabi'], ['or', 'Odia'], ['ur', 'Urdu'], ['en', 'English'],
-  ['ar', 'Arabic'], ['he', 'Hebrew']
-] as const;
-
-const aliases: Record<string, string> = {
-  tam: 'ta', hin: 'hi', mar: 'mr', nep: 'ne', san: 'sa', tel: 'te', kan: 'kn', mal: 'ml',
-  ben: 'bn', asm: 'as', guj: 'gu', pan: 'pa', ori: 'or', urd: 'ur', eng: 'en', ara: 'ar', heb: 'he'
-};
+import { resolveLanguage, isKnownLanguage, worldLanguageLabel, namedLanguages } from './languages';
 
 export function languageCode(value: string): string {
-  const code = value.trim().toLowerCase().replace(/_/g, '-');
-  return aliases[code] ?? IMPORT_LANGUAGES.find(([, name]) => name.toLowerCase() === code)?.[0] ?? code;
+  return resolveLanguage(value);
 }
 
 export function validLanguage(value: string): boolean {
-  if (!/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(value)) return false;
-  try { return !!Intl.getCanonicalLocales(value).length; } catch { return false; }
+  return isKnownLanguage(value);
 }
 
 export function languageLabel(code: string): string {
-  return IMPORT_LANGUAGES.find(([id]) => id === code)?.[1] ?? code;
+  return worldLanguageLabel(code);
 }
 
 /** Inspect translation words only: Greek/Hebrew inside alignment attributes is not language evidence. */
 export function detectLanguage(file: InputFile): { code?: string; candidates: string[]; evidence: string } {
   const header = file.text.split(/\\c\s+\d/, 1)[0];
-  const explicit = /\\(?:rem\s+(?:language|lang|iso(?:\s*639(?:-\d)?)?)\s*[:=]?|(?:zlang|lang))\s+([\w-]+)/i.exec(header)?.[1];
+  const explicit = /\\(?:rem\s+(?:language|lang|iso(?:\s*639(?:-\d)?)?)\s*[:=]?|(?:zlang|lang))\s+([^\r\n\\]+)/i.exec(header)?.[1]?.trim();
   if (explicit && validLanguage(languageCode(explicit))) {
     const code = languageCode(explicit);
     return { code, candidates: [code], evidence: 'Language recorded in the file' };
   }
-  const names = IMPORT_LANGUAGES.filter(([, name]) => new RegExp(`\\b${name}\\b`, 'i').test(header + ' ' + file.name));
-  if (names.length === 1) return { code: names[0][0], candidates: [names[0][0]], evidence: 'Language named in the file or filename' };
+  const names = namedLanguages(header + ' ' + file.name);
+  if (names.length === 1) return { code: names[0], candidates: [names[0]], evidence: 'Language named in the file or filename' };
   const prefix = /(?:^|[/\\])([a-z]{2,3})[-_]/i.exec(file.name)?.[1];
-  if (prefix && (aliases[prefix.toLowerCase()] || IMPORT_LANGUAGES.some(([id]) => id === prefix.toLowerCase()))) {
+  if (prefix && !bookInfo(prefix) && validLanguage(languageCode(prefix))) {
     const code = languageCode(prefix);
     return { code, candidates: [code], evidence: 'Language code in the filename' };
   }
@@ -85,10 +72,11 @@ export function translationId(language: string, name: string): string {
 }
 
 export function validateTranslation(t: TranslationInfo): void {
+  if (!validLanguage(t.language)) throw new Error('The language was not recognised. Choose a language from the suggestions or enter its language code.');
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(t.id) || t.id.length > 80) throw new Error('Please use a shorter translation name.');
-  if (!validLanguage(t.language)) throw new Error('Choose a language or enter its language code.');
-  if (![t.name, t.shortName, t.licence, t.attribution].every((s) => s?.trim()))
-    throw new Error('Please enter the translation name, licence and publisher / copyright holder.');
+  if (!t.name.trim() || !t.shortName?.trim()) throw new Error('Please enter a translation name, such as ZBP or IRV Hindi.');
+  if (!t.attribution.trim()) throw new Error('Please enter the publisher / copyright holder: the organisation or person credited with this translation.');
+  if (!t.licence.trim()) throw new Error('Please enter the licence or permission statement supplied with this translation.');
   if (t.url && !/^https?:\/\//i.test(t.url)) throw new Error('The licence link must start with https:// or http://.');
 }
 

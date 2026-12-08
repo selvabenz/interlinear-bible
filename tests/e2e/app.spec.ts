@@ -381,6 +381,31 @@ test('mixed-language uploads are explained before building', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Check files' })).toBeDisabled();
 });
 
+test('world-language search accepts Zeme Naga and preserves a short translation name', async ({ page, context }) => {
+  await page.goto('/#/import');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  const usfm = uwUsfm3JN().replace(/சொல்/g, 'word').replace('\\h 3 யோவான்', '\\h 3 John');
+  await page.locator('input[type=file]').setInputFiles({ name: '3jn.usfm', mimeType: 'text/plain', buffer: Buffer.from(usfm) });
+  await page.getByLabel('Translation name').fill('ZBP');
+  await context.setOffline(true);
+  await page.getByLabel('Language', { exact: true }).fill('Zeme');
+  await expect(page.locator('#import-languages option')).toHaveAttribute('value', 'Zeme Naga (nzm)');
+  await page.getByLabel('Language', { exact: true }).fill('Zeme Naga (nzm)');
+  await expect(page.getByTestId('import-details')).toContainText('Selected: Zeme Naga (nzm)');
+  await expect(page.getByLabel('Translation name')).toHaveValue('ZBP');
+  await context.setOffline(false);
+  await page.getByRole('button', { name: 'Check files' }).click();
+  await expect(page.locator('p.err')).toContainText('publisher / copyright holder');
+  await expect(page.locator('p.err')).not.toContainText('shorter');
+  await page.getByLabel('Publisher / copyright holder').fill('Example');
+  await page.getByLabel('Licence', { exact: true }).fill('CC BY 4.0');
+  await page.getByRole('button', { name: 'Check files' }).click();
+  const primary = page.locator('.result').filter({ hasText: 'as aligned' });
+  await expect(primary).toContainText('nzm-zbp');
+  await expect(primary).toContainText('Ready');
+});
+
 test('several books can be saved together and duplicate books are explained', async ({ page }) => {
   await page.goto('/#/import');
   const first = { name: '3jn.usfm', mimeType: 'text/plain', buffer: Buffer.from(uwUsfm3JN()) };

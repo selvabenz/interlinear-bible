@@ -19,6 +19,8 @@ it('uses explicit language metadata, names and filename codes', () => {
   expect(detectLanguage(file('येशु', '\\rem Marathi IRV')).code).toBe('mr');
   expect(detectLanguage(file('येशु', '', 'hi_irv_phm.usfm')).code).toBe('hi');
   expect(languageCode('Hindi')).toBe('hi');
+  expect(languageCode('Zeme Naga')).toBe('nzm');
+  expect(detectLanguage(file('word', '\\id PHM Zeme Naga')).code).toBe('nzm');
 });
 
 it('identifies mixed languages and reads the supplied book and rights details', () => {
@@ -43,6 +45,9 @@ it('requires confirmed rights details and creates safe translation identifiers',
   expect(translationId('ta', 'தமிழ் ஒன்று')).not.toBe(translationId('ta', 'தமிழ் இரண்டு'));
   expect(() => validateTranslation(hindi)).not.toThrow();
   expect(() => validateTranslation({ ...hindi, licence: '' })).toThrow(/licence/);
+  expect(() => validateTranslation({ ...hindi, name: 'ZBP', shortName: 'ZBP', id: 'nzm-zbp', language: 'nzm' })).not.toThrow();
+  expect(() => validateTranslation({ ...hindi, id: 'unrecognised language-zbp', language: 'unrecognised language' })).toThrow(/language was not recognised/);
+  expect(() => validateTranslation({ ...hindi, attribution: '' })).toThrow(/publisher/);
   expect(() => validateTranslation({ ...hindi, id: '../bad' })).toThrow();
   expect(() => validateTranslation({ ...hindi, language: 'unknown' })).toThrow(/language/);
 });

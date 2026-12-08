@@ -44,6 +44,8 @@ available.
 - **Guided uploads** — detects books and suggests the language from USFM metadata or script;
   confirm names and translation details, add a new language without editing the repository,
   and save or publish several books together.
+- **World-language search** — a bundled IANA language registry, searchable by name, alternate
+  name or code, including languages with three-letter identifiers. Works offline.
 - **English verse (ESV)** — shown when a reader adds their own ESV API key in Settings; the ESV
   text is © Crossway and is not published with the site
 
@@ -94,6 +96,10 @@ docs/                    content guide, data format, USFM schema, design referen
 - [Design references](docs/design/) — the reading and study page designs the views follow
 
 ## Licences and attribution
+
+- **Language names and identifiers** — [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry),
+  snapshot 2026-11-30. Refreshed with `npm run languages`; display-name preferences (Odia,
+  Punjabi, Greek and Nepali) are app labels, while registered identifiers are preserved.
 
 - **IRV Tamil** — Bridge Connectivity Solutions, CC BY-SA 4.0
 - **Greek text, Strong's, morphology, glosses, transliteration** — STEPBible TAGNT

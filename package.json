@@ -6,6 +6,7 @@
   "type": "module",
   "license": "GPL-3.0-only",
   "scripts": {
+    "languages": "tsx scripts/update-languages.ts",
     "content": "tsx scripts/build-content.ts",
     "content:check": "tsx scripts/build-content.ts --check",
     "content:strict": "tsx scripts/build-content.ts --check --strict",

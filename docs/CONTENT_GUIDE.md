@@ -142,6 +142,12 @@ Confirm **Language** and **Translation**. Choose an existing translation to upda
 direction. Explicit licence/publisher notes in the USFM are prefilled when present; otherwise
 enter the details supplied with the translation. Correct any book names as needed.
 
+The language field searches the bundled IANA registry by language name, alternative name or
+code (including three-letter codes such as `nzm` for Zeme Naga). Choose the matching suggestion;
+its code distinguishes languages that share a name. Search is available offline. If a name is
+not recognised, the message identifies the language field; it does not ask you to shorten the
+translation name. The publisher and licence fields explain any missing details separately.
+
 Press **Check files**, then save a preview on your device or **Publish (pull request)**.
 For several books, **Save all books on this device** and **Publish all books (pull request)**
 handle the batch together. A new translation is registered automatically in the same pull
