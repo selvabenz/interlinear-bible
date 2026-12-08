@@ -1,11 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { BookMeta, Catalog, IssueLevel } from '../lib/pipeline/types';
+  import type { BookMeta, Catalog, IssueLevel, TranslationInfo } from '../lib/pipeline/types';
   import type { InputFile } from '../lib/pipeline/build';
   import { classifyFile } from '../lib/pipeline/classify';
   import { bookInfo } from '../lib/pipeline/books';
   import { loadCatalog, forgetBook } from '../lib/data/loader';
-  import { saveLocalBook, listLocalBooks, deleteLocalBook } from '../lib/data/local';
+  import { saveLocalBook, listLocalBooks, deleteLocalBook, saveLocalTranslation, listLocalTranslations } from '../lib/data/local';
+  import { inspectImport, IMPORT_LANGUAGES, languageCode, languageLabel, translationId, validateTranslation, withBookNames } from '../lib/data/import-details';
   import { readFiles, runImport, contentBundle, contentFiles, download } from '../lib/data/importer';
   import { publishPullRequest, DEFAULT_REPO } from '../lib/data/github';
   import type { WorkerResponse, WorkerBookResult } from '../lib/import.worker';
@@ -23,10 +24,10 @@
     title: ta ? 'தரவை இறக்கு' : 'Import data',
     intro: ta
       ? 'ஒரு புத்தகத்தைச் சேர்க்கவும் அல்லது புதுப்பிக்கவும். கோப்புகள் உங்கள் உலாவியிலேயே சரிபார்க்கப்படும்; எதுவும் பதிவேற்றப்படாது.'
-      : 'Add or update a book. Files are checked here in your browser; nothing is uploaded.',
+      : 'Choose your Bible files. We’ll read the book and language details, then you can confirm them and preview your Bible.',
     need: ta
       ? 'தேவை: \\zaln இணைப்புள்ள USFM மட்டும் — வேதாகமத்தின் எந்தப் புத்தகத்திற்கும் (UGNT/UHB உடன் இணைத்த translationCore / Bridge கோப்புகள் அப்படியே ஏற்கப்படும்). கிரேக்க, எபிரெயச் சொல் பட்டியல்கள் செயலியிலேயே உள்ளன. விருப்பம்: \\zsem சொற்பொருள் USFM, <BOOK>.meta.json. .zip கோப்பும் ஏற்கப்படும்.'
-      : 'Needed: only the USFM with \\zaln word alignment, for any book of the Bible (translationCore / Bridge files aligned to UGNT or UHB work as they are) — the Greek and Hebrew word lists come with the app. Optional: USFM with \\zsem semantic units, <BOOK>.meta.json passage labels. A .zip works too. The book is checked once per source text: as aligned, and remapped automatically to each other source text.',
+      : 'Upload aligned USFM files or a ZIP. Files stay on your device until you choose to publish. Add one language and translation at a time.',
     translation: ta ? 'மொழிபெயர்ப்பு' : 'Translation',
     choose: ta ? 'கோப்புகளைத் தேர்ந்தெடு' : 'Choose files',
     drop: ta ? 'அல்லது இங்கே இழுத்து விடவும்' : 'or drop them here',
@@ -78,15 +79,61 @@
   let local = $state.raw<BookMeta[]>([]);
   let dragging = $state(false);
   let input: HTMLInputElement;
+  let language = $state('');
+  let translationName = $state('');
+  let licence = $state('');
+  let attribution = $state('');
+  let licenceUrl = $state('');
+  let direction = $state<'ltr' | 'rtl'>('ltr');
+  let bookNames = $state<Record<string, string>>({});
+  let languageOverride = $state(false);
+  let localTranslationIds = $state<string[]>([]);
+  const inspection = $derived(inspectImport(files));
+  const code = $derived(languageCode(language));
+  const selected = $derived(catalog?.translations.find((t) => t.id === translation));
+  const newTranslation = $derived(translation === 'new');
+  const details = $derived<TranslationInfo | undefined>(newTranslation ? {
+    id: translationId(code, translationName), name: translationName.trim(), shortName: translationName.trim(),
+    language: code, dir: direction, licence: licence.trim(), attribution: attribution.trim(), url: licenceUrl.trim(),
+    sources: { NT: ['grc-tr', 'grc-ugnt'], OT: ['hbo-wlc', 'hbo-uhb'] }
+  } : selected);
+  const activeId = $derived(details?.id ?? '');
+  const registerTranslation = $derived(newTranslation || localTranslationIds.includes(activeId));
+
+  function suggest() {
+    const found = inspectImport(files);
+    language = languageLabel(found.language);
+    const matches = catalog?.translations.filter((t) => t.language.split('-')[0] === found.language) ?? [];
+    translation = matches.length === 1 ? matches[0].id : 'new';
+    translationName = found.language ? `${found.irv ? 'IRV' : 'Bible'} ${languageLabel(found.language)}` : '';
+    licence = found.licence; attribution = found.attribution; licenceUrl = '';
+    direction = ['ur', 'ar', 'he', 'fa'].includes(found.language) ? 'rtl' : 'ltr';
+    bookNames = Object.fromEntries(found.books.map((b) => [b.id, b.name]));
+    res = null; savedKeys = {}; pub = {}; languageOverride = false;
+  }
+
+  function changeLanguage() {
+    const matches = catalog?.translations.filter((t) => t.language.split('-')[0] === code) ?? [];
+    translation = matches.length === 1 ? matches[0].id : 'new';
+    translationName = code ? `${inspection.irv ? 'IRV' : 'Bible'} ${languageLabel(code)}` : '';
+    direction = ['ur', 'ar', 'he', 'fa'].includes(code) ? 'rtl' : 'ltr';
+  }
+
+  // Editing confirmed details invalidates all preview/publish actions from the previous check.
+  $effect(() => {
+    void JSON.stringify([files, translation, details, bookNames, languageOverride]);
+    res = null; savedKeys = {}; pub = {};
+  });
 
   onMount(() => {
     loadCatalog()
       .then((c) => {
         catalog = c;
-        translation ||= c.translations[0]?.id ?? 'ta-irv';
+        if (files.length) suggest();
       })
       .catch(() => (translation ||= 'ta-irv'));
     refreshLocal();
+    listLocalTranslations().then((items) => (localTranslationIds = items.map((t) => t.id)));
   });
 
   async function refreshLocal() {
@@ -108,7 +155,7 @@
         next = [...next, { ...g, name }];
       }
       files = next;
-      res = null;
+      suggest();
     } catch (e) {
       err = (e as Error).message;
     }
@@ -118,8 +165,31 @@
     busy = true;
     err = '';
     try {
+      if (!details) throw new Error('Please choose a translation.');
+      if (inspection.languages.length > 1) throw new Error('These files contain different languages. Please upload one language at a time.');
+      if (!inspection.books.length) throw new Error('No aligned Bible books were found. Choose USFM files with word alignment (\\zaln), or a ZIP containing them.');
+      if (inspection.books.some((b) => !bookInfo(b.id))) throw new Error('A book could not be identified. Its USFM file needs a valid \\id book code, such as PHM or MAT.');
+      if (inspection.books.some((b) => !bookNames[b.id]?.trim())) throw new Error('Please confirm the name of each book.');
+      const seen = new Set<string>();
+      for (const file of files) {
+        const c = classifyFile(file.name, file.text);
+        if (!c.book || !['aligned', 'semantic', 'meta'].includes(c.role)) continue;
+        const key = `${c.book}/${c.role}`;
+        if (seen.has(key)) throw new Error(`More than one ${c.role} file was found for ${bookInfo(c.book)?.en ?? c.book}. Remove the extra file, or import the translations separately.`);
+        seen.add(key);
+      }
+      if (newTranslation) {
+        validateTranslation(details);
+        if (catalog?.translations.some((t) => t.id === details.id || (t.language === details.language && t.name.toLowerCase() === details.name.toLowerCase())))
+          throw new Error('This translation already exists. Choose it from the Translation list, or give the new translation a different name.');
+      }
+      const knownLanguage = details.language.split('-')[0];
+      if (inspection.languages.some((l) => l !== knownLanguage) && !languageOverride)
+        throw new Error('The selected language differs from the file’s language. Confirm the language correction below to continue.');
       // state proxies cannot be cloned into the worker
-      res = await runImport($state.snapshot(files), translation);
+      const revision = JSON.stringify([files, details, bookNames]);
+      const checked = await runImport(withBookNames($state.snapshot(files), $state.snapshot(bookNames)), activeId, $state.snapshot(details));
+      if (revision === JSON.stringify([files, details, bookNames])) res = checked;
     } catch (e) {
       err = (e as Error).message;
     }
@@ -132,12 +202,15 @@
   let pub = $state<Record<string, { busy?: boolean; url?: string; err?: string }>>({});
   const canPublish = $derived(!!prefs.githubToken.trim());
 
-  async function publish(r: WorkerBookResult) {
-    const k = rkey(r);
+  async function publish(r: WorkerBookResult, batch = false) {
+    const k = batch ? 'batch' : rkey(r);
     pub[k] = { busy: true };
     try {
-      const { files, maps } = contentFiles(translation, r);
-      const editions = (res?.books ?? []).filter((x) => x.book === r.book);
+      const members = batch ? (res?.books ?? []).filter((b) => b.primary) : [r];
+      const combined = members.map((b) => contentFiles(activeId, b));
+      const files = Object.assign({}, ...combined.map((c) => c.files)) as Record<string, string>;
+      const maps = Object.assign({}, ...combined.map((c) => c.maps)) as WorkerBookResult['maps'];
+      const editions = (res?.books ?? []).filter((x) => batch || x.book === r.book);
       const name = r.result.book?.name;
       const lines = editions.map((e) => {
         const s = e.result.book?.stats;
@@ -145,18 +218,19 @@
         const how = e.primary ? 'as aligned' : `remapped from ${srcName(e.alignedTo)}: ${ed?.kept ?? 0} links kept, ${ed?.dropped ?? 0} without a counterpart`;
         return `- **${srcName(e.sourceId)}** (${how}) — ${s ? `${s.verses} verses, ${s.groups} groups, ` : ''}${e.result.issues.filter((i) => i.level === 'error').length} errors, ${e.result.issues.filter((i) => i.level === 'warning').length} warnings`;
       });
-      const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 13);
+      const stamp = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
       const out = await publishPullRequest({
         token: prefs.githubToken.trim(),
         repo: prefs.githubRepo.trim() || DEFAULT_REPO,
+        translation: registerTranslation ? $state.snapshot(details) : undefined,
         files,
         maps,
-        branch: `content/${translation}-${r.book.toLowerCase()}-${stamp}`,
-        title: `content(${r.book}): ${name?.en ?? r.book} (${translation})`,
+        branch: `content/${activeId}-${r.book.toLowerCase()}-${stamp}`,
+        title: batch ? `content: add ${members.length} books (${activeId})` : `content(${r.book}): ${name?.en ?? r.book} (${activeId})`,
         body: [
           'Published from the in-app importer.',
           '',
-          `**${name?.en ?? r.book}** · ${name?.native ?? ''} · ${translation} · aligned to ${srcName(r.alignedTo)}`,
+          `**${name?.en ?? r.book}** · ${name?.native ?? ''} · ${activeId} · aligned to ${srcName(r.alignedTo)}`,
           '',
           ...lines,
           '',
@@ -175,10 +249,28 @@
 
   async function save(r: WorkerBookResult) {
     if (!r.result.book || !r.result.chapters) return;
-    await saveLocalBook({ book: r.result.book, chapters: r.result.chapters, files: r.files, importedAt: new Date().toISOString() });
-    forgetBook(translation, r.book, r.sourceId);
-    savedKeys[rkey(r)] = true;
-    refreshLocal();
+    try {
+      if (registerTranslation && details) await saveLocalTranslation($state.snapshot(details));
+      await saveLocalBook({ book: r.result.book, chapters: r.result.chapters, files: r.files, importedAt: new Date().toISOString() });
+      forgetBook(activeId, r.book, r.sourceId);
+      prefs.translation = activeId;
+      savedKeys[rkey(r)] = true;
+      refreshLocal();
+    } catch (e) { err = `Could not save on this device: ${(e as Error).message}`; }
+  }
+
+  function bundle(r: WorkerBookResult) {
+    const translations = catalog?.translations.filter((t) => t.id !== activeId && !localTranslationIds.includes(t.id)) ?? [];
+    const config = registerTranslation && details && catalog ? {
+      translations: [...translations, $state.snapshot(details)], sources: catalog.sources
+    } : undefined;
+    download(contentBundle(activeId, r, config), `${activeId}-${r.book}-content.zip`);
+  }
+
+  async function saveAll() {
+    err = '';
+    try { for (const r of res?.books ?? []) if (r.result.ok) await save(r); }
+    catch (e) { err = `Could not save on this device: ${(e as Error).message}`; }
   }
 
   async function removeLocal(b: BookMeta) {
@@ -203,17 +295,6 @@
     <p class="intro">{T.intro}</p>
     <p class="need">{T.need}</p>
 
-    <div class="row">
-      <label class="field">
-        <span class="eyebrow">{T.translation}</span>
-        <select class="input" bind:value={translation}>
-          {#each catalog?.translations ?? [{ id: 'ta-irv', name: 'IRV Tamil' }] as t (t.id)}
-            <option value={t.id}>{t.name} ({t.id})</option>
-          {/each}
-        </select>
-      </label>
-    </div>
-
     <div
       class="drop card"
       class:dragging
@@ -230,6 +311,51 @@
     </div>
 
     {#if files.length}
+      <section class="confirmation card" data-testid="import-details">
+        <h2>{ta ? 'விவரங்களை உறுதிசெய்யவும்' : 'Confirm your Bible details'}</h2>
+        <p class="muted">{ta ? 'கோப்பிலிருந்து கண்டறிந்த விவரங்களைச் சரிபார்க்கவும்.' : 'We read these details from your files. Check them before continuing.'}</p>
+        {#if inspection.languages.length > 1}
+          <p class="err" role="alert">These files contain different languages ({inspection.languages.map(languageLabel).join(', ')}). Upload one language at a time.</p>
+        {/if}
+        <div class="detail-grid">
+          <label class="field" for="import-language">
+            <span>{ta ? 'மொழி' : 'Language'}</span>
+            <input id="import-language" aria-label={ta ? 'மொழி' : 'Language'} class="input" list="import-languages" value={language} placeholder="Choose or type a language" oninput={(e) => { language = e.currentTarget.value; languageOverride = false; changeLanguage(); }} />
+            <datalist id="import-languages">{#each IMPORT_LANGUAGES as [id, name]}<option value={name}>{id}</option>{/each}</datalist>
+          </label>
+          <label class="field">
+            <span>{T.translation}</span>
+            <select class="input" bind:value={translation}>
+              <option value="new">{ta ? 'புதிய மொழிபெயர்ப்பைச் சேர்' : 'Add a new translation'}</option>
+              {#each catalog?.translations ?? [] as t (t.id)}
+                <option value={t.id}>{t.name}</option>
+              {/each}
+            </select>
+          </label>
+        </div>
+        {#if inspection.books[0]}
+          <p class="muted small">{inspection.books[0].language.evidence}{inspection.candidates.length > 1 ? `: ${inspection.candidates.map(languageLabel).join(', ')}` : ''}.</p>
+        {/if}
+        {#if details && inspection.languages.some((l) => l !== details.language.split('-')[0])}
+          <label class="correction"><input type="checkbox" bind:checked={languageOverride} /> I confirm this language correction; the file’s language hint is incorrect.</label>
+        {/if}
+        {#if newTranslation}
+          <div class="detail-grid">
+            <label class="field"><span>Translation name</span><input class="input" bind:value={translationName} placeholder="e.g. IRV Hindi" /></label>
+            <label class="field"><span>Publisher / copyright holder</span><input class="input" bind:value={attribution} placeholder="Who made or owns this translation?" /></label>
+            <label class="field"><span>Licence</span><input class="input" list="import-licences" bind:value={licence} placeholder="Choose or enter the file’s licence" /></label>
+            <datalist id="import-licences"><option>CC BY-SA 4.0</option><option>CC BY 4.0</option><option>CC0 1.0</option><option>Public domain</option></datalist>
+            <label class="field"><span>Licence link (optional)</span><input class="input" type="url" bind:value={licenceUrl} placeholder="https://…" /></label>
+            <label class="field"><span>Reading direction</span><select class="input" bind:value={direction}><option value="ltr">Left to right</option><option value="rtl">Right to left</option></select></label>
+          </div>
+          <p class="muted small">Use the licence and publisher given with your Bible files. We won’t guess these.</p>
+        {/if}
+        {#each inspection.books as b (b.file)}
+          <label class="field book-confirm"><span>{bookInfo(b.id)?.en ?? 'Unknown book'} {b.id ? `(${b.id})` : ''} — book name</span><input class="input" bind:value={bookNames[b.id]} /></label>
+          {#if selected && catalog?.books.some((p) => p.translation === selected.id && p.id === b.id)}<p class="muted small">This book is already available. Your file will update it.</p>{/if}
+        {/each}
+      </section>
+      <details><summary>{ta ? 'கோப்பு விவரங்கள்' : 'File details'} ({files.length})</summary>
       <div class="table-wrap">
       <table class="files">
         <tbody>
@@ -240,14 +366,15 @@
               <td><span class="pill" class:ok={c.role !== 'unknown'}>{T.role[c.role]}</span></td>
               <td class="mono">{c.book ?? ''} {c.book ? bookInfo(c.book)?.en ?? '?' : ''}</td>
               <td class="mono size">{(f.text.length / 1024).toFixed(0)} KB</td>
-              <td><button class="btn ghost" onclick={() => { files = files.filter((x) => x !== f); res = null; }}>×</button></td>
+              <td><button class="btn ghost" aria-label={`Remove ${f.name}`} onclick={() => { files = files.filter((x) => x !== f); suggest(); }}>×</button></td>
             </tr>
           {/each}
         </tbody>
       </table>
       </div>
+      </details>
       <div class="actions">
-        <button class="btn primary" disabled={busy} onclick={check}>{busy ? T.checking : T.check}</button>
+        <button class="btn primary" disabled={busy || inspection.languages.length > 1} onclick={check}>{busy ? T.checking : T.check}</button>
         <button class="btn" onclick={() => { files = []; res = null; }}>{T.clear}</button>
       </div>
     {/if}
@@ -255,23 +382,36 @@
     {#if err}<p class="err">{err}</p>{/if}
 
     {#if res}
+      {#if res.books.filter((b) => b.primary).length > 1 && !res.missing.length && res.books.every((b) => b.result.ok)}
+        <section class="confirmation card">
+          <h2>Your {res.books.filter((b) => b.primary).length} books are ready</h2>
+          <div class="actions">
+            <button class="btn primary" onclick={saveAll}>Save all books on this device</button>
+            {#if canPublish && !pub.batch?.url}<button class="btn primary" disabled={pub.batch?.busy} onclick={() => publish(res!.books.find((b) => b.primary)!, true)}>{pub.batch?.busy ? T.publishing : 'Publish all books (pull request)'}</button>{/if}
+            {#if pub.batch?.url}<a class="btn primary" href={pub.batch.url} target="_blank" rel="noopener">{T.prOpened} ↗</a>{/if}
+          </div>
+          {#if pub.batch?.err}<p class="err">{pub.batch.err}</p>{/if}
+        </section>
+      {/if}
       {#each res.missing as m (m.book)}
         <div class="result card bad">
           <div class="rhead"><strong>{m.book}</strong> <span class="pill flag">{T.missing}</span></div>
           <ul>{#each m.need as n (n)}<li>{n}</li>{/each}</ul>
         </div>
       {/each}
-      {#each res.books as r (rkey(r))}
+      {#each [...res.books].sort((a, b) => Number(b.primary) - Number(a.primary)) as r (rkey(r))}
         {@const s = r.result.book?.stats}
         {@const ed = r.result.book?.edition}
         <div class="result card" class:bad={!r.result.ok}>
           <div class="rhead">
             <strong>{r.result.book?.name.native ?? r.book}</strong>
-            <span class="mono">{r.book} · {translation} · {srcName(r.sourceId)}</span>
+            <span class="mono">{r.book} · {activeId} · {srcName(r.sourceId)}</span>
             <span class="pill">{r.primary ? T.asAligned : T.remapped(srcName(r.alignedTo))}</span>
             <span class="pill {r.result.ok ? 'ok' : 'flag'}">{r.result.ok ? T.ok : T.failed}</span>
             <span class="mono small">{count(r, 'error')} {T.errors} · {count(r, 'warning')} {T.warnings}</span>
           </div>
+          <details open={!r.result.ok}>
+            <summary>{r.result.ok ? 'Check details' : 'What needs fixing'}</summary>
           {#if s}
             <div class="mono stats">
               {s.verses} v · {s.sourceWords} src · {s.targetWords} tgt · {s.groups} groups · {s.units} units · {s.findings} findings
@@ -287,10 +427,11 @@
               {/each}
             </ul>
           {/if}
+          </details>
           {#if r.result.ok}
             <div class="actions">
               {#if savedKeys[rkey(r)]}
-                <a class="btn primary" href={href({ name: 'read', translation, book: r.book, src: r.sourceId })}>{T.open}</a>
+                <a class="btn primary" href={href({ name: 'read', translation: activeId, book: r.book, src: r.sourceId })}>{T.open}</a>
                 <span class="pill ok">{T.saved}</span>
               {:else}
                 <button class="btn primary" onclick={() => save(r)}>{T.save}</button>
@@ -304,7 +445,7 @@
                     {p?.busy ? T.publishing : T.publishPr}
                   </button>
                 {/if}
-                <button class="btn" onclick={() => download(contentBundle(translation, r), `${translation}-${r.book}-content.zip`)}>{T.bundle}</button>
+                <button class="btn" onclick={() => bundle(r)}>{T.bundle}</button>
               {/if}
             </div>
             {#if r.primary}
@@ -346,6 +487,11 @@
 <AppMenu bind:open={menuOpen} />
 
 <style>
+  .confirmation { padding: 20px; margin-top: 20px; }
+  .confirmation h2 { margin-top: 0; font-size: 19px; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+  .book-confirm { margin-top: 14px; }
+  .correction { display: flex; align-items: start; gap: 8px; margin: 12px 0; }
   .table-wrap {
     max-width: 100%;
     overflow-x: auto;

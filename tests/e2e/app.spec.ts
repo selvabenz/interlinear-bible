@@ -327,6 +327,91 @@ function uwUsfm3JN(): string {
   ].join('\n');
 }
 
+test('upload detects a new language, confirms details and remembers its preview', async ({ page }) => {
+  const usfm = uwUsfm3JN().replace('\\id 3JN test', '\\id 3JN IRV Hindi\n\\rem Language: hin')
+    .replace(/சொல்/g, 'शब्द').replace('\\h 3 யோவான்', '\\h 3 यूहन्ना');
+  await page.goto('/#/import');
+  await page.locator('input[type=file]').setInputFiles({ name: '3jn.usfm', mimeType: 'text/plain', buffer: Buffer.from(usfm) });
+  const form = page.getByTestId('import-details');
+  await expect(form.getByLabel('Language', { exact: true })).toHaveValue('Hindi');
+  await expect(form.getByRole('combobox', { name: 'Translation', exact: true })).toHaveValue('new');
+  await expect(form.getByLabel('Translation name')).toHaveValue('IRV Hindi');
+  await form.getByLabel('Publisher / copyright holder').fill('Example publisher');
+  await form.getByLabel('Licence', { exact: true }).fill('CC BY-SA 4.0');
+  await form.getByLabel('3 John (3JN) — book name').fill('तीसरा यूहन्ना');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await page.screenshot({ path: `test-results/guided-import-${test.info().project.name}.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Check files' }).click();
+  const primary = page.locator('.result').filter({ hasText: 'as aligned' });
+  await expect(primary).toContainText('Ready');
+  await primary.getByRole('button', { name: 'Save on this device' }).click();
+  await primary.getByRole('link', { name: 'Open', exact: true }).click();
+  await expect(page).toHaveURL(/hi-irv-hindi\/3JN/);
+  await expect(page.locator('.stack').first()).toContainText('शब्द');
+  await page.goto('/#/');
+  await expect(page.locator('article.book').filter({ hasText: '3 John' })).toContainText('तीसरा यूहन्ना');
+  await page.reload();
+  await expect(page.locator('article.book').filter({ hasText: '3 John' })).toContainText('तीसरा यूहन्ना');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test('shared scripts ask for a language and changed details require another check', async ({ page }) => {
+  const usfm = uwUsfm3JN().replace(/சொல்/g, 'शब्द').replace('\\h 3 யோவான்', '\\h 3 यूहन्ना');
+  await page.goto('/#/import');
+  await page.locator('input[type=file]').setInputFiles({ name: '3jn.usfm', mimeType: 'text/plain', buffer: Buffer.from(usfm) });
+  const form = page.getByTestId('import-details');
+  await expect(form).toContainText('These languages share a script');
+  await expect(form.getByLabel('Language', { exact: true })).toHaveValue('');
+  await form.getByLabel('Language', { exact: true }).fill('Hindi');
+  await form.getByLabel('Publisher / copyright holder').fill('Example');
+  await form.getByLabel('Licence', { exact: true }).fill('CC BY 4.0');
+  await page.getByRole('button', { name: 'Check files' }).click();
+  await expect(page.locator('.result').filter({ hasText: 'as aligned' })).toContainText('Ready');
+  await form.getByLabel('Translation name').fill('Another Hindi Bible');
+  await expect(page.locator('.result')).toHaveCount(0);
+});
+
+test('mixed-language uploads are explained before building', async ({ page }) => {
+  await page.goto('/#/import');
+  await page.locator('input[type=file]').setInputFiles([
+    { name: 'tamil.usfm', mimeType: 'text/plain', buffer: Buffer.from(uwUsfm3JN()) },
+    { name: 'hindi.usfm', mimeType: 'text/plain', buffer: Buffer.from(uwUsfm3JN().replace('\\id 3JN test', '\\id 3JN Hindi')) }
+  ]);
+  await expect(page.getByRole('alert')).toContainText('different languages');
+  await expect(page.getByRole('button', { name: 'Check files' })).toBeDisabled();
+});
+
+test('several books can be saved together and duplicate books are explained', async ({ page }) => {
+  await page.goto('/#/import');
+  const first = { name: '3jn.usfm', mimeType: 'text/plain', buffer: Buffer.from(uwUsfm3JN()) };
+  await page.locator('input[type=file]').setInputFiles([first, { ...first, name: 'duplicate.usfm', buffer: Buffer.from(uwUsfm3JN() + '\n') }]);
+  await page.getByRole('button', { name: 'Check files' }).click();
+  await expect(page.locator('p.err')).toContainText('More than one aligned file');
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await page.locator('input[type=file]').setInputFiles([first, { name: 'PHM.usfm', mimeType: 'text/plain', buffer: readFileSync(join(ROOT, 'content/translations/ta-irv/PHM.aligned.usfm')) }]);
+  await page.getByRole('button', { name: 'Check files' }).click();
+  await page.getByRole('button', { name: 'Save all books on this device' }).click();
+  await expect(page.locator('ul.local li')).toHaveCount(4);
+  await page.goto('/#/');
+  await expect(page.locator('article.book').filter({ hasText: '3 John' })).toContainText('3 யோவான்');
+  await expect(page.locator('article.book').filter({ hasText: 'Philemon' })).toContainText('பிலேமோன்');
+});
+
+test('a right-to-left translation keeps its reading direction in the preview', async ({ page }) => {
+  await page.goto('/#/import');
+  const usfm = uwUsfm3JN().replace('\\id 3JN test', '\\id 3JN Urdu\n\\rem Language: ur').replace(/சொல்/g, 'لفظ');
+  await page.locator('input[type=file]').setInputFiles({ name: '3jn.usfm', mimeType: 'text/plain', buffer: Buffer.from(usfm) });
+  await page.getByLabel('Publisher / copyright holder').fill('Example');
+  await page.getByLabel('Licence', { exact: true }).fill('CC BY 4.0');
+  await page.getByRole('button', { name: 'Check files' }).click();
+  const primary = page.locator('.result').filter({ hasText: 'as aligned' });
+  await primary.getByRole('button', { name: 'Save on this device' }).click();
+  await primary.getByRole('link', { name: 'Open', exact: true }).click();
+  await expect(page.locator('.words').first()).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('.tband').first()).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('.tband').first()).toHaveAttribute('lang', 'ur');
+});
+
 test('import needs only the aligned USFM, even for a book that is not published', async ({ page }) => {
   test.skip(isPhone(page), 'file picking is covered on desktop');
   const usfm = uwUsfm3JN();
@@ -340,7 +425,7 @@ test('import needs only the aligned USFM, even for a book that is not published'
   await expect(page.getByText('Missing files')).toHaveCount(0);
 });
 
-test('a maintainer publishes an imported book as a GitHub pull request', async ({ page }) => {
+for (const newLanguage of [false, true]) test(`a maintainer publishes ${newLanguage ? 'a new language with its first book' : 'an imported book'} as a GitHub pull request`, async ({ page }) => {
   test.skip(isPhone(page), 'file picking is covered on desktop');
   // GitHub API, mocked: record what the app sends
   const sent: { method: string; path: string; body: Record<string, unknown> | null }[] = [];
@@ -355,6 +440,7 @@ test('a maintainer publishes an imported book as a GitHub pull request', async (
     if (path === '/user') return json(200, { login: 'maintainer' });
     if (path.endsWith('/git/ref/heads/main')) return json(200, { object: { sha: 'base' } });
     if (path.endsWith('/git/commits/base')) return json(200, { tree: { sha: 'basetree' } });
+    if (path.endsWith('/contents/content/catalog.json')) return json(200, { content: Buffer.from(readFileSync(join(ROOT, 'content/catalog.json'), 'utf8')).toString('base64'), encoding: 'base64' });
     if (path.includes('/contents/content/maps/')) return json(200, { content: Buffer.from(oldMap).toString('base64'), encoding: 'base64' });
     if (path.includes('/contents/')) return json(404, { message: 'Not Found' });
     if (path.endsWith('/git/blobs')) return json(201, { sha: `blob${sent.length}` });
@@ -371,20 +457,34 @@ test('a maintainer publishes an imported book as a GitHub pull request', async (
   await expect(page.getByTestId('publish-settings')).toContainText('OK — maintainer can write to selvabenz/interlinear-bible');
 
   await page.goto('/#/import');
-  await page.locator('input[type=file]').setInputFiles({ name: '3jn-aligned.usfm', mimeType: 'text/plain', buffer: Buffer.from(uwUsfm3JN()) });
+  const usfm = newLanguage ? uwUsfm3JN().replace('\\id 3JN test', '\\id 3JN IRV Hindi\n\\rem Language: hi').replace(/சொல்/g, 'शब्द') : uwUsfm3JN();
+  await page.locator('input[type=file]').setInputFiles({ name: '3jn-aligned.usfm', mimeType: 'text/plain', buffer: Buffer.from(usfm) });
+  if (newLanguage) {
+    await page.getByLabel('Publisher / copyright holder').fill('Example');
+    await page.getByLabel('Licence', { exact: true }).fill('CC BY 4.0');
+  }
   await page.getByRole('button', { name: 'Check files' }).click();
   await page.getByRole('button', { name: 'Publish (pull request)' }).click();
   await expect(page.getByTestId('pr-link')).toHaveAttribute('href', 'https://github.com/selvabenz/interlinear-bible/pull/99');
 
   const tree = sent.find((s) => s.path.endsWith('/git/trees'))!.body as { base_tree: string; tree: { path: string }[] };
   expect(tree.base_tree).toBe('basetree');
-  expect(tree.tree.map((t) => t.path).sort()).toEqual(['content/maps/grc-ugnt__grc-tr/3JN.json', 'content/translations/ta-irv/3JN.aligned.usfm']);
+  const id = newLanguage ? 'hi-irv-hindi' : 'ta-irv';
+  expect(tree.tree.map((t) => t.path).sort()).toEqual([
+    ...(newLanguage ? ['content/catalog.json'] : []),
+    'content/maps/grc-ugnt__grc-tr/3JN.json', `content/translations/${id}/3JN.aligned.usfm`
+  ]);
   // the repository's hand overrides survive in the published map
   const blobs = sent.filter((s) => s.path.endsWith('/git/blobs')).map((s) => Buffer.from(String(s.body!.content), 'base64').toString('utf8'));
   expect(blobs.find((b) => b.includes('"auto"'))).toContain('"1:1#2": null');
+  if (newLanguage) {
+    const catalog = JSON.parse(blobs.find((b) => b.includes('"translations"'))!);
+    expect(catalog.translations.map((t: { id: string }) => t.id)).toEqual(['ta-irv', 'hi-irv-hindi']);
+    expect(catalog.translations[1]).toMatchObject({ language: 'hi', name: 'IRV Hindi', licence: 'CC BY 4.0', attribution: 'Example' });
+  }
   const pr = sent.find((s) => s.path.endsWith('/pulls'))!.body!;
-  expect(pr).toMatchObject({ base: 'main', title: 'content(3JN): 3 John (ta-irv)' });
-  expect(String(pr.head)).toMatch(/^content\/ta-irv-3jn-/);
+  expect(pr).toMatchObject({ base: 'main', title: `content(3JN): 3 John (${id})` });
+  expect(String(pr.head)).toContain(`content/${id}-3jn-`);
   expect(sent.every((s) => !s.path.includes('/contents/') || s.method === 'GET')).toBe(true);
 });
 

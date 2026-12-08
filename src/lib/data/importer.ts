@@ -77,9 +77,9 @@ export async function bundledSource(book: string, source: string): Promise<Input
   }
 }
 
-export async function runImport(files: InputFile[], translation: string): Promise<WorkerResponse> {
+export async function runImport(files: InputFile[], translation: string, details?: import('../pipeline/types').TranslationInfo): Promise<WorkerResponse> {
   const catalog = await loadCatalog().catch(() => null);
-  const sources = catalog?.translations.find((t) => t.id === translation)?.sources ?? { NT: 'grc-tr', OT: 'hbo-wlc' };
+  const sources = details?.sources ?? catalog?.translations.find((t) => t.id === translation)?.sources ?? { NT: ['grc-tr', 'grc-ugnt'], OT: ['hbo-wlc', 'hbo-uhb'] };
   const sourceInfo = catalog?.sources ?? [];
   // source texts not supplied with the USFM: the published edition's tokens if the book is
   // published in that text, else the word list bundled with the app — so a USFM file is enough
@@ -134,10 +134,11 @@ export function contentFiles(translation: string, r: WorkerBookResult): { files:
 }
 
 /** A zip laid out like the repository's content/ folder, ready to commit (all editions of the book). */
-export function contentBundle(translation: string, r: WorkerBookResult): Blob {
+export function contentBundle(translation: string, r: WorkerBookResult, catalog?: Pick<import('../pipeline/types').Catalog, 'translations' | 'sources'>): Blob {
   const c = contentFiles(translation, r);
   const files: Record<string, Uint8Array> = {};
   for (const [path, text] of Object.entries(c.files)) files[path] = strToU8(text);
+  if (catalog) files['content/catalog.json'] = strToU8(JSON.stringify(catalog, null, 2) + '\n');
   // token maps between the editions; hashes refer to the token files in the repo
   for (const [path, map] of Object.entries(c.maps)) files[path] = strToU8(formatMapFile(map));
   files['PUBLISHING.txt'] = strToU8(

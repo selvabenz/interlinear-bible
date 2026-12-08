@@ -71,8 +71,10 @@
   const passage = $derived(passages.find((p) => p.id === route.passage) ?? passages[0]);
   const pIndex = $derived(passage ? passages.indexOf(passage) : -1);
   const translation = $derived(catalog?.translations.find((t) => t.id === route.translation));
+  const targetRtl = $derived(translation?.dir === 'rtl');
   const sourceInfo = $derived(catalog?.sources.find((s) => s.id === meta?.source));
   const srcRtl = $derived(sourceInfo ? sourceInfo.dir === 'rtl' : meta?.testament === 'OT');
+  const rowRtl = $derived(prefs.order === 'source' ? srcRtl : targetRtl);
   const targetLang = $derived(langName(translation?.language ?? 'ta', prefs.ui));
   const sourceLang = $derived(langName(sourceInfo?.language ?? (meta?.testament === 'OT' ? 'hbo' : 'grc'), prefs.ui));
   const deck = $derived(
@@ -499,7 +501,7 @@
   {@const flag = flags[fk]}
   {@const hasFinding = row.notes.some((n) => n.tone === 'flag')}
   <div class="verse {mode}" id="v{row.ref}">
-    <div class="vrow" dir={prefs.order === 'source' && srcRtl ? 'rtl' : undefined}>
+    <div class="vrow" dir={rowRtl ? 'rtl' : undefined}>
       <div class="vnum" dir="ltr" class:lead={prefs.order === 'source'}
         style:--lead={prefs.order === 'source' ? `${(prefs.layers.strong ? 14 : 0) + (prefs.layers.translit ? 17 : 0) + (mode === 'study' && prefs.layers.align ? 13 : 0)}px` : undefined}>
         <span class="mono num">{row.label}</span>
@@ -508,11 +510,11 @@
           onclick={() => (flagOpen = flagOpen === row.ref ? null : row.ref)}>⚑</button>
       </div>
       <div class="vbody" dir="ltr">
-        <div class="words" dir={prefs.order === 'source' && srcRtl ? 'rtl' : undefined}>
+        <div class="words" dir={rowRtl ? 'rtl' : undefined}>
           {#each row.units as unit (unit.id)}
             {#if unit.br && prefs.order === 'target'}<span class="br"></span>{/if}
             <AlignUnit
-              {unit} {mode} order={prefs.order} layers={prefs.layers} {srcRtl} {sel}
+              {unit} {mode} order={prefs.order} layers={prefs.layers} {srcRtl} {sel} {targetRtl} targetLanguage={translation?.language}
               related={unit.units.some((u) => selUnits.has(u))}
               typeTitle={`${alignCount(unit)} · ${L.alignTypes[unit.type]}`}
               contTitle={L.alignCont}

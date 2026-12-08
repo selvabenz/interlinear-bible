@@ -8,6 +8,8 @@
  */
 import type { MapFile } from '../pipeline/remap';
 import { formatMapFile } from '../pipeline/remap';
+import type { TranslationInfo } from '../pipeline/types';
+import { addTranslation } from './import-details';
 
 export const DEFAULT_REPO = 'selvabenz/interlinear-bible';
 const API = 'https://api.github.com';
@@ -75,11 +77,13 @@ async function readFile(token: string, repo: string, path: string, ref: string):
     return f.content && f.encoding === 'base64' ? unb64(f.content) : null;
   } catch (e) {
     if (e instanceof GitHubError && / 404 /.test(` ${e.message} `)) return null;
-    return null;
+    throw e;
   }
 }
 
 export interface PublishInput {
+  /** New translations are registered in the same commit as their first book. */
+  translation?: TranslationInfo;
   token: string;
   repo: string;
   /** repository path → file text */
@@ -106,6 +110,13 @@ export async function publishPullRequest(p: PublishInput): Promise<PublishResult
   const baseCommit = await gh<{ tree: { sha: string } }>(p.token, `${R}/git/commits/${head.object.sha}`);
 
   const files: Record<string, string> = { ...p.files };
+  if (p.translation) {
+    const text = await readFile(p.token, p.repo, 'content/catalog.json', head.object.sha);
+    if (!text) throw new GitHubError('The repository’s translation list could not be loaded. Please try again.');
+    const catalog = JSON.parse(text) as { translations: TranslationInfo[] };
+    const updated = addTranslation(catalog, p.translation);
+    if (updated !== catalog) files['content/catalog.json'] = JSON.stringify(updated, null, 2) + '\n';
+  }
   for (const [path, map] of Object.entries(p.maps)) {
     const old = await readFile(p.token, p.repo, path, defaultBranch);
     let overrides = map.overrides ?? {};

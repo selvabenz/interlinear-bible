@@ -6,13 +6,13 @@
  */
 import type { BookMeta, Catalog, CatalogBook, Chapter, SourceWord, TargetWord, Testament, Unit, Verse } from '../pipeline/types';
 import { sourcesFor } from '../pipeline/sources';
-import { getLocalBook } from './local';
+import { getLocalBook, listLocalTranslations } from './local';
 
 const BASE = `${import.meta.env.BASE_URL}data/`;
 
 let catalogPromise: Promise<Catalog> | null = null;
 
-export function loadCatalog(force = false): Promise<Catalog> {
+export async function loadCatalog(force = false): Promise<Catalog> {
   if (!catalogPromise || force) {
     catalogPromise = fetch(`${BASE}catalog.json`, { cache: force ? 'no-cache' : 'default' })
       .then((r) => {
@@ -24,7 +24,8 @@ export function loadCatalog(force = false): Promise<Catalog> {
         throw e;
       });
   }
-  return catalogPromise;
+  const [catalog, local] = await Promise.all([catalogPromise, listLocalTranslations()]);
+  return { ...catalog, translations: [...catalog.translations, ...local.filter((t) => !catalog.translations.some((p) => p.id === t.id))] };
 }
 
 export function chapterUrl(translation: string, book: string, source: string, c: number): string {

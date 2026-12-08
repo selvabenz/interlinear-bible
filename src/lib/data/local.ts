@@ -3,7 +3,19 @@
  * of the same translation/book so people can preview an update before publishing it.
  */
 import { get, set, del, keys } from 'idb-keyval';
-import type { BookMeta, Chapter } from '../pipeline/types';
+import type { BookMeta, Chapter, TranslationInfo } from '../pipeline/types';
+
+export async function saveLocalTranslation(translation: TranslationInfo): Promise<void> {
+  await set(`translation:${translation.id}`, translation);
+}
+
+export async function listLocalTranslations(): Promise<TranslationInfo[]> {
+  try {
+    const ids = (await keys()).filter((k) => typeof k === 'string' && k.startsWith('translation:'));
+    const entries = await Promise.all(ids.map((id) => get<TranslationInfo>(id)));
+    return entries.filter((t): t is TranslationInfo => !!t);
+  } catch { return []; }
+}
 
 export interface LocalBook {
   book: BookMeta;

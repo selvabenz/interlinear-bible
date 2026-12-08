@@ -18,6 +18,8 @@
     sel: string | null;
     related: boolean;
     srcRtl: boolean;
+    targetRtl?: boolean;
+    targetLanguage?: string;
     typeTitle: string;
     contTitle: string;
     crossTitle: string;
@@ -25,7 +27,7 @@
     onhover: (item: Item) => void;
     oncross: (ref: string) => void;
   }
-  let { unit, mode, order, layers, sel, related, srcRtl, typeTitle, contTitle, crossTitle, onselect, onhover, oncross }: Props = $props();
+  let { unit, mode, order, layers, sel, related, srcRtl, targetRtl = false, targetLanguage, typeTitle, contTitle, crossTitle, onselect, onhover, oncross }: Props = $props();
 
   const selected = $derived(!!sel && (unit.tgt.some((c) => c.key === sel) || unit.src.some((c) => c.key === sel)));
   const tFirst = $derived(order === 'target');
@@ -146,7 +148,7 @@
     {:else if kind === 'link'}
       <span class="link span" class:up={upMany} class:down={downMany} aria-hidden="true" style="grid-row: {i + 1}"></span>
     {:else if kind === 'ta'}
-      <span class="tband span" class:second={!tFirst} dir="ltr" style="grid-row: {i + 1}">
+      <span class="tband span" class:second={!tFirst} dir={targetRtl ? 'rtl' : 'ltr'} lang={targetLanguage} style="grid-row: {i + 1}">
         {#each unit.tgt as c (c.key)}
           <span class="row ta-w" class:added={!unit.src.length} class:muted={tgtMuted} class:on={sel === c.key} role="button" tabindex="-1" data-key={c.key}
             aria-pressed={sel === c.key} onclick={(e) => pick(e, c.key)} onkeydown={(e) => onkey(e, c.key)}>{c.text}</span>

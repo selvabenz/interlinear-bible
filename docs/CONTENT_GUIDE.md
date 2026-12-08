@@ -132,9 +132,25 @@ use get the new version in the background (stale-while-revalidate) on their next
 
 ### Adding another translation
 
-Add an entry to `content/catalog.json` → `translations` (id, names, language code, licence,
-attribution, which source text it is aligned to) and create
-`content/translations/<id>/`. A second translation shows a translation selector in the library.
+Use **Import data** and upload the aligned USFM files or a ZIP. The app reads the book codes,
+book names and language hints from the files. Where no language is recorded it suggests one
+from the translation's script. Shared scripts (for example Hindi, Marathi and Nepali) require
+you to choose the language. Upload one language and translation at a time.
+
+Confirm **Language** and **Translation**. Choose an existing translation to update it, or
+**Add a new translation** and confirm its name, publisher/copyright holder, licence and reading
+direction. Explicit licence/publisher notes in the USFM are prefilled when present; otherwise
+enter the details supplied with the translation. Correct any book names as needed.
+
+Press **Check files**, then save a preview on your device or **Publish (pull request)**.
+For several books, **Save all books on this device** and **Publish all books (pull request)**
+handle the batch together. A new translation is registered automatically in the same pull
+request as its books; no repository editing is required. Preview translations are remembered
+on this device and appear in the library selector. Publication still uses the maintainer's
+GitHub token and review/merge workflow described below.
+
+The repository route remains available: add an entry to `content/catalog.json` → `translations`
+and place aligned USFM files in `content/translations/<id>/`.
 
 ### Adding another source text
 
@@ -144,10 +160,12 @@ files under `content/sources/<id>/`.
 ## 3. Check and preview with the in-app importer
 
 1. Open the app → **Import data**.
-2. Choose the translation, then pick **only the aligned USFM** (plus a semantic USFM or
+2. Pick **only the aligned USFM** (plus a semantic USFM or
    `meta.json` if you have them; a `.zip` works too). The Greek/Hebrew word lists come from
    the published book if it exists, otherwise from the word lists bundled with the app — for
    any book of the Bible.
+   Confirm the detected language, translation and book names. New translations can be added
+   directly here using their name, licence and publisher details.
 3. **Check files**. Each book gets one report per source text — *as aligned*, and *remapped
    from …* for the others (with how many links carried over). Each report shows:
    * **errors** — the book cannot be built (unknown source word, a source word aligned twice,
