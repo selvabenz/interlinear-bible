@@ -146,9 +146,16 @@ test('works offline after the first visit', async ({ page, context }) => {
   await page.reload(); // now controlled by the service worker, data goes through its cache
   await expect(page.locator('[data-key="t:1:1.1"]')).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready);
+  // Translation scripts load on demand and remain available offline after being read.
+  expect(await page.evaluate(async () => (await document.fonts.load('16px "Noto Serif Devanagari"', 'फिलेमोन')).length)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(async () => {
+    const cache = await caches.open('ib-fonts');
+    return (await cache.keys()).some((r) => /devanagari-devanagari.*\.woff2$/.test(r.url));
+  })).toBe(true);
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('[data-key="t:1:1.1"]')).toContainText('கிறிஸ்து');
+  expect(await page.evaluate(async () => (await document.fonts.load('16px "Noto Serif Devanagari"', 'फिलेमोन')).length)).toBeGreaterThan(0);
   await context.setOffline(false);
 });
 

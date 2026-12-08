@@ -12,7 +12,7 @@
   import { loadBook, editionsOf, pickEdition, isSavedOffline, type LoadedBook } from '../data/loader';
   import { search, passageOf, type SearchHit } from '../data/model';
   import { matchBooks, parseLocalRef, type BookMatch } from '../data/find';
-  import { BOOKS, bookInfo } from '../pipeline/books';
+  import { BOOKS, bookInfo, localBookName } from '../pipeline/books';
   import type { Labels } from '../i18n/labels';
   import { prefs } from '../stores/prefs.svelte';
   import { go } from '../stores/router.svelte';
@@ -53,8 +53,9 @@
   const pub = $derived((catalog?.books ?? []).filter((b) => b.translation === translation));
   const loc = $derived(local.filter((b) => b.translation === translation));
   const available = $derived(new Set([...pub.map((b) => b.id), ...loc.map((b) => b.id)]));
+  const language = $derived(catalog?.translations.find((t) => t.id === translation)?.language);
   const nativeName = (id: string) =>
-    pub.find((b) => b.id === id)?.name.native ?? loc.find((b) => b.id === id)?.name.native ?? bookInfo(id)?.ta;
+    pub.find((b) => b.id === id)?.name.native ?? loc.find((b) => b.id === id)?.name.native ?? localBookName(id, language);
   const sourceRtl = (id: string) => catalog?.sources.find((s) => s.id === id)?.dir === 'rtl';
 
   function edition(id: string): string | undefined {
@@ -158,7 +159,7 @@
   }
 
   const empty = $derived(!hits.length && !books.length && !other.length && !localRef);
-  const bookLabel = (m: BookMatch) => `${nativeName(m.id) ?? m.id}${m.ref ? ' ' + m.ref : ''}`;
+  const bookLabel = (m: BookMatch) => `${nativeName(m.id) ?? bookInfo(m.id)?.en ?? m.id}${m.ref ? ' ' + m.ref : ''}`;
 </script>
 
 {#snippet bookGroup()}
@@ -342,7 +343,7 @@
     flex: 0 0 auto;
   }
   .ta {
-    font-family: var(--f-ta);
+    font-family: var(--f-tr);
     font-size: 15px;
     color: var(--ink);
     overflow-wrap: anywhere;

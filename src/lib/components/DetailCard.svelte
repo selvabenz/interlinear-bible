@@ -121,7 +121,7 @@
     overflow-wrap: anywhere;
   }
   .words .ta {
-    font-family: var(--f-ta);
+    font-family: var(--f-tr);
     font-size: 23px;
     line-height: 1.3;
   }
@@ -245,7 +245,7 @@
     color: var(--accent);
   }
   .occ-list .ta {
-    font-family: var(--f-ta);
+    font-family: var(--f-tr);
     font-size: 13.5px;
   }
 

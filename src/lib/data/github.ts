@@ -33,8 +33,12 @@ async function gh<T>(token: string, path: string, init: RequestInit = {}): Promi
       /* no body */
     }
     if (r.status === 401) msg = 'The GitHub token was not accepted (401). Check it in Settings.';
-    if (r.status === 403 || r.status === 404) msg += ' — the token may lack access to this repository (Contents and Pull requests: read and write).';
-    throw new GitHubError(`GitHub: ${msg.trim()}`);
+    else if (r.status === 403 && /not accessible by personal access token/i.test(msg))
+      msg +=
+        ' — this token was not granted write access here. In the token’s settings on GitHub, check: Resource owner is the repository’s owner; Repository access → “Only select repositories” includes this repository; Repository permissions → Contents and Pull requests are “Read and write”.';
+    else if (r.status === 403 || r.status === 404) msg += ' — the token may lack access to this repository (Contents and Pull requests: read and write).';
+    const step = init.method && init.method !== 'GET' ? ` (${init.method} ${path.replace(/^\/repos\/[^/]+\/[^/]+/, '')})` : '';
+    throw new GitHubError(`GitHub${step}: ${msg.trim()}`);
   }
   return (r.status === 204 ? undefined : await r.json()) as T;
 }

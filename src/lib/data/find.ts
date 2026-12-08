@@ -1,6 +1,6 @@
 /**
  * Search box helpers: recognise book names and references ("1 John 3:16", "rom 8", "phm 1.10",
- * a Tamil book name, or just "3:16" inside a book). Pure functions over the canon list, so any
+ * a book's name in the translation, or just "3:16" inside a book). Pure functions over the canon list, so any
  * book of any translation is found the same way.
  */
 import { BOOKS } from '../pipeline/books';
@@ -28,7 +28,7 @@ export function parseLocalRef(q: string): string | undefined {
 }
 
 /**
- * Books whose code, English name, Tamil name or name in the translation matches the query,
+ * Books whose code, English name or name in the translation (`nativeName`) matches the query,
  * best first. Only books in `available` are returned; chapters past the end of a book are not.
  */
 export function matchBooks(query: string, available: Set<string>, nativeName: (id: string) => string | undefined, max = 6): BookMatch[] {
@@ -40,7 +40,7 @@ export function matchBooks(query: string, available: Set<string>, nativeName: (i
     if (!available.has(b.id)) continue;
     if (c !== undefined && (c < 1 || c > b.chapters)) continue;
     let score = 0;
-    for (const k of [b.id, b.en, b.ta, nativeName(b.id) ?? ''].map(norm)) {
+    for (const k of [b.id, b.en, nativeName(b.id) ?? ''].map(norm)) {
       if (!k) continue;
       if (k === qn) score = Math.max(score, 3);
       else if (k.startsWith(qn)) score = Math.max(score, 2);

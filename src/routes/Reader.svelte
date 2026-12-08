@@ -773,7 +773,7 @@
     flex: 0 0 auto;
     max-width: 60%;
     min-width: 0;
-    font-family: var(--f-ta-head);
+    font-family: var(--f-tr-head);
     font-size: 17px;
     font-weight: 500;
     white-space: nowrap;
@@ -813,7 +813,7 @@
   }
   .ptitle h1 {
     margin: 0;
-    font-family: var(--f-ta-head);
+    font-family: var(--f-tr-head);
     font-size: 22px;
     font-weight: 500;
     letter-spacing: 0.01em;
@@ -836,7 +836,7 @@
     margin: 0 0 14px;
     padding: 10px 0 8px;
     border-bottom: 1px solid var(--line-faint);
-    font-family: var(--f-ta-head);
+    font-family: var(--f-tr-head);
     font-size: 15.5px;
     font-weight: 500;
     color: var(--muted);
@@ -1301,7 +1301,7 @@
     padding: 18px;
   }
   .et {
-    font-family: var(--f-ta-head);
+    font-family: var(--f-tr-head);
     font-size: 15px;
     color: var(--muted);
     line-height: 1.7;

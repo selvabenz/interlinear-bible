@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { BookMeta, Catalog, CatalogBook } from '../lib/pipeline/types';
-  import { BOOKS } from '../lib/pipeline/books';
+  import { BOOKS, localBookName } from '../lib/pipeline/books';
   import { loadCatalog, bookUrl, saveForOffline, isSavedOffline, editionsOf, pickEdition } from '../lib/data/loader';
   import { listLocalBooks } from '../lib/data/local';
   import { LABELS } from '../lib/i18n/labels';
@@ -64,7 +64,7 @@
       return {
         id: info.id,
         en: info.en,
-        native: data?.name.native ?? (translation?.language === 'ta' ? info.ta : info.en),
+        native: data?.name.native ?? localBookName(info.id, translation?.language) ?? info.en,
         testament: info.testament,
         source,
         editions,
@@ -225,7 +225,7 @@
     color: var(--ink);
   }
   :global(html[lang='ta']) .hero h1 {
-    font-family: var(--f-ta-head);
+    font-family: var(--f-tr-head);
     font-size: clamp(20px, 3vw, 26px);
   }
   .hero p {
@@ -303,7 +303,7 @@
     min-width: 0;
   }
   .bnative {
-    font-family: var(--f-ta-head);
+    font-family: var(--f-tr-head);
     font-size: 19px;
     font-weight: 500;
     line-height: 1.3;

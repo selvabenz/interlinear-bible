@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseQuery, parseLocalRef, matchBooks } from '../../src/lib/data/find';
-import { BOOKS } from '../../src/lib/pipeline/books';
+import { BOOKS, localBookName } from '../../src/lib/pipeline/books';
 
 const all = new Set(BOOKS.map((b) => b.id));
 const noNative = () => undefined;
@@ -24,8 +24,16 @@ describe('search: books and references', () => {
     expect(matchBooks('John', all, noNative)[0].id).toBe('JHN');
     expect(matchBooks('1 John 3:16', all, noNative)[0]).toEqual({ id: '1JN', ref: '3:16' });
     expect(matchBooks('phm 1:10', all, noNative)[0]).toEqual({ id: 'PHM', ref: '1:10' });
-    expect(matchBooks('பிலே', all, noNative)[0].id).toBe('PHM');
+    expect(matchBooks('பிலே', all, (id) => localBookName(id, 'ta'))[0].id).toBe('PHM');
     expect(matchBooks('Romans 3', all, noNative)[0]).toEqual({ id: 'ROM', ref: '3:1' });
+  });
+
+  it('uses the selected translation for native names without leaking Tamil names', () => {
+    expect(matchBooks('பிலே', all, noNative)).toEqual([]);
+    expect(matchBooks('फिलेमोन 1:10', all, (id) => id === 'PHM' ? 'फिलेमोन' : undefined))
+      .toEqual([{ id: 'PHM', ref: '1:10' }]);
+    expect(localBookName('phm', 'ta-IN')).toBe('பிலேமோன்');
+    expect(localBookName('PHM', 'hi')).toBeUndefined();
   });
 
   it('only offers available books and chapters that exist', () => {

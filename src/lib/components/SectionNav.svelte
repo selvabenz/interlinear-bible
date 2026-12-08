@@ -176,7 +176,7 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-family: var(--f-ta-head);
+    font-family: var(--f-tr-head);
   }
   .chev {
     flex: 0 0 auto;
@@ -274,7 +274,7 @@
     padding-top: 3px;
   }
   .item .n {
-    font-family: var(--f-ta-head);
+    font-family: var(--f-tr-head);
     font-size: 14.5px;
     overflow-wrap: anywhere;
   }
@@ -473,7 +473,7 @@
     box-shadow: 0 0 0 4px var(--accent-soft);
   }
   .timeline .n {
-    font-family: var(--f-ta-head);
+    font-family: var(--f-tr-head);
     font-size: 15px;
     overflow-wrap: anywhere;
   }

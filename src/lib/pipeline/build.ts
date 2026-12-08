@@ -401,13 +401,21 @@ export function buildBook(input: BuildInput): BuildResult {
     issues.push({ level: 'info', code: 'stats.target-unaligned', message: `${stats.targetUnaligned} of ${stats.targetWords} translation words are not aligned to a source word` });
   }
 
+  const nativeName = A.header.toc2 || A.header.h;
+  if (!nativeName) {
+    issues.push({
+      level: 'warning', code: 'header.name', file: input.aligned.name,
+      message: `No \\toc2 or \\h line: the book's name in the translation is unknown, so it is shown as “${info!.en}”`
+    });
+  }
+
   const book: BookMeta = {
     id: bookId,
     translation: input.translation,
     source: input.source,
     testament: info!.testament,
     order: info!.order,
-    name: { en: info!.en, native: A.header.toc2 || A.header.h || info!.ta, abbr: A.header.toc3 },
+    name: { en: info!.en, native: nativeName || info!.en, abbr: A.header.toc3 },
     chapters: [...chapters.values()].sort((a, b) => a.c - b.c).map((c) => ({ c: c.c, verses: c.verses.length })),
     passages,
     hasSemantic: units.length > 0,

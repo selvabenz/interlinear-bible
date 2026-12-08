@@ -60,8 +60,14 @@
   --shadow-pop: 0 18px 40px -18px rgba(31, 42, 51, 0.38);
 
   --f-ui: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --f-ta: 'Vijaya', 'Noto Serif Tamil', 'Latha', 'Nirmala UI', serif;
-  --f-ta-head: 'Noto Serif Tamil', 'Latha', 'Nirmala UI', serif;
+  /* translation text: one family per script (see src/fonts.ts); the browser takes each
+     character from the first family that has it, so the order only matters for Latin */
+  --f-tr: 'Vijaya', 'Noto Serif Tamil', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Kannada',
+    'Noto Serif Malayalam', 'Noto Serif Bengali', 'Noto Serif Gujarati', 'Noto Serif Gurmukhi', 'Noto Serif Oriya',
+    'Latha', 'Nirmala UI', serif;
+  --f-tr-head: 'Noto Serif Tamil', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Kannada',
+    'Noto Serif Malayalam', 'Noto Serif Bengali', 'Noto Serif Gujarati', 'Noto Serif Gurmukhi', 'Noto Serif Oriya',
+    'Latha', 'Nirmala UI', serif;
   --f-gr: 'Gentium Book Plus', 'SBL Greek', 'Times New Roman', serif;
   --f-he: 'SBL Hebrew', 'Noto Serif Hebrew', 'Ezra SIL', 'Times New Roman', serif;
   --f-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', monospace;
@@ -255,7 +261,7 @@ button {
   font-family: var(--f-mono);
 }
 .ta {
-  font-family: var(--f-ta);
+  font-family: var(--f-tr);
 }
 .gr {
   font-family: var(--f-gr);

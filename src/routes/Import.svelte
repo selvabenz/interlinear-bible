@@ -445,7 +445,7 @@
     flex-wrap: wrap;
   }
   .rhead strong {
-    font-family: var(--f-ta-head);
+    font-family: var(--f-tr-head);
     font-size: 17px;
     font-weight: 500;
   }
@@ -512,7 +512,7 @@
     border-bottom: 1px solid var(--line-soft);
   }
   .local a {
-    font-family: var(--f-ta-head);
+    font-family: var(--f-tr-head);
   }
   .local .mono {
     font-size: 11px;

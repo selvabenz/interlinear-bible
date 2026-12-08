@@ -168,6 +168,15 @@ describe('USFM tokenizer handles markers beyond Philemon', () => {
 });
 
 describe('helpers', () => {
+  it('takes native book names from USFM and falls back to English with a warning', () => {
+    const text = PHM.aligned.text.replace(/^\\(?:toc2|h)\s+.*$/gm, '');
+    const unnamed = buildBook({ ...PHM, translation: 'hi-irv', aligned: { ...PHM.aligned, text } });
+    expect(unnamed.book!.name.native).toBe('Philemon');
+    expect(unnamed.issues).toContainEqual(expect.objectContaining({ level: 'warning', code: 'header.name' }));
+    const named = buildBook({ ...PHM, translation: 'hi-irv', aligned: { ...PHM.aligned, text: text.replace('\\c 1', '\\toc2 फिलेमोन\n\\c 1') } });
+    expect(named.book!.name.native).toBe('फिलेमोन');
+    expect(named.issues.some((i) => i.code === 'header.name')).toBe(false);
+  });
   it('classifies files by content', () => {
     expect(classifyFile('58PHMIRVTam.aligned.usfm', PHM.aligned.text)).toMatchObject({ role: 'aligned', book: 'PHM' });
     expect(classifyFile('x.usfm', PHM.semantic.text)).toMatchObject({ role: 'semantic', book: 'PHM' });

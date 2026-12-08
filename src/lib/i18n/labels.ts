@@ -358,7 +358,14 @@ export const CHAPTER_WORD: Record<string, string> = {
 };
 
 export function langName(code: string, ui: UiLang): string {
-  return LANG_NAME[code]?.[ui] ?? code;
+  const known = LANG_NAME[code]?.[ui];
+  if (known) return known;
+  // any other language: the name the browser knows for it, else the code itself
+  try {
+    return new Intl.DisplayNames([ui], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
 }
 
 export function statusLabel(code: string, ui: UiLang): string {

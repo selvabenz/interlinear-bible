@@ -58,6 +58,12 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [
           {
+            // Cache script fonts when first used, preserving on-demand downloads and offline reading.
+            urlPattern: ({ url }) => url.origin === self.location.origin && /\/assets\/.*\.woff2?$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ib-fonts', expiration: { maxEntries: 100 } }
+          },
+          {
             urlPattern: ({ url }) => url.pathname.endsWith('/data/catalog.json'),
             handler: 'NetworkFirst',
             options: { cacheName: 'ib-catalog', networkTimeoutSeconds: 4 }

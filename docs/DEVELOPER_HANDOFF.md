@@ -162,6 +162,7 @@ Open questions and notes:
 
 | Date | Activity |
 |---|---|
+| 2026-12-08 | Completed the pending multilingual translation changes: bundled serif fonts for nine Indian scripts, translation-aware native book names/search, English fallback plus a warning for missing USFM name headers, browser language-name fallback, and clearer GitHub publishing permission errors with the failed API step. Added on-demand font caching for offline reading and regression checks for Hindi names, token failures and offline fonts. Split the all-Bible word-list test into per-book cases to avoid a single filesystem-heavy timeout. |
 | 2026-11-24 | Reviewed the hand-over: design pages (reading, study), `phm-data.js` design data, the old single-page site (`philemon-interlinear/`, which contains the ESV), aligned/semantic/ESV USFM, `USFM_SCHEMA.md`, `build.py`, STEPBible TR tokens. |
 | 2026-11-24 | Agreed with the owner: new public repo, Svelte + Vite + TS, repo pipeline + in-app import, ESV only through the owner's/readers' API key; app must be generic, not Philemon-specific. |
 | 2026-11-24 | Created repo `selvabenz/interlinear-bible`, 9 labels, 5 milestones (M1 Foundation, M2 Reader, M3 Content system, M4 PWA & release, Backlog), 25 issues, project board #5 linked to the repo. Renamed Philemon-named issues/files to generic names after the owner's note. |

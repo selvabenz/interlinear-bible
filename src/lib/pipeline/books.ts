@@ -1,6 +1,9 @@
 import type { Testament } from './types';
 
-/** The 66-book Protestant canon in order: USFM code, English name, Tamil (IRV) name, chapters. */
+/**
+ * The 66-book Protestant canon in order: USFM code, English name, Tamil (IRV) name, chapters.
+ * The Tamil column only feeds LOCAL_NAMES below; nothing else may assume a language.
+ */
 const RAW: [string, string, string, number][] = [
   ['GEN', 'Genesis', 'ஆதியாகமம்', 50], ['EXO', 'Exodus', 'யாத்திராகமம்', 40], ['LEV', 'Leviticus', 'லேவியராகமம்', 27],
   ['NUM', 'Numbers', 'எண்ணாகமம்', 36], ['DEU', 'Deuteronomy', 'உபாகமம்', 34], ['JOS', 'Joshua', 'யோசுவா', 24],
@@ -30,17 +33,30 @@ const RAW: [string, string, string, number][] = [
 export interface BookInfo {
   id: string;
   en: string;
-  ta: string;
   chapters: number;
   order: number;
   testament: Testament;
 }
 
-export const BOOKS: BookInfo[] = RAW.map(([id, en, ta, chapters], k) => ({
-  id, en, ta, chapters, order: k + 1, testament: k < 39 ? 'OT' : 'NT'
+export const BOOKS: BookInfo[] = RAW.map(([id, en, , chapters], k) => ({
+  id, en, chapters, order: k + 1, testament: k < 39 ? 'OT' : 'NT'
 }));
 
 const BY_ID = new Map(BOOKS.map((b) => [b.id, b]));
+
+/**
+ * Book names known to the app, by language code, for books that have no data yet. A book with
+ * data is named by its own USFM header (\toc2 or \h), in any language; a language without a
+ * list here shows the English name until the book is published.
+ */
+const LOCAL_NAMES: Record<string, Map<string, string>> = {
+  ta: new Map(RAW.map(([id, , ta]) => [id, ta]))
+};
+
+export function localBookName(id: string, language: string | undefined): string | undefined {
+  if (!language) return undefined;
+  return LOCAL_NAMES[language.toLowerCase().split('-')[0]]?.get(normaliseBookId(id));
+}
 
 /** STEPBible / OSIS style abbreviations that appear in source-token keys ("Phm.1.1"). */
 const ALIASES: Record<string, string> = {

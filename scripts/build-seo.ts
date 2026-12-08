@@ -44,7 +44,7 @@ const STYLE = `
 :root{--bg:#f6f3ec;--fg:#23201b;--muted:#6b6459;--accent:#2c6f6b;--line:#e2dccf}
 @media (prefers-color-scheme:dark){:root{--bg:#191816;--fg:#ece7dd;--muted:#a39b8e;--accent:#7cc0b9;--line:#34312c}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.75 "Noto Serif Tamil","Latha","Nirmala UI",serif}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.75 "Noto Serif Tamil","Noto Serif Devanagari","Noto Serif Telugu","Noto Serif Kannada","Noto Serif Malayalam","Noto Serif Bengali","Noto Serif Gujarati","Noto Serif Gurmukhi","Noto Serif Oriya","Latha","Nirmala UI",serif}
 .wrap{max-width:46rem;margin:0 auto;padding:1.25rem 1rem 3rem}
 a{color:var(--accent)}
 nav.crumbs{font:14px/1.4 system-ui,sans-serif;color:var(--muted)}

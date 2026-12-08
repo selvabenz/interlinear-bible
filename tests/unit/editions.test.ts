@@ -9,6 +9,8 @@ import { alignTokens, buildMapFile, mapLookup, remapAligned, identity, type MapF
 import { buildEditions, detectPrimary, isUwAligned, sourcesFor } from '../../src/lib/pipeline/editions';
 import { findSourceToken, occurrenceOf, normForm } from '../../src/lib/pipeline/match';
 import type { SourceInfo, SourceWord } from '../../src/lib/pipeline/types';
+import { BOOKS } from '../../src/lib/pipeline/books';
+import { classifyFile } from '../../src/lib/pipeline/classify';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const file = (p: string) => ({ name: p, text: readFileSync(join(ROOT, p), 'utf8') });
@@ -207,18 +209,14 @@ describe('Hebrew: UHB ⇄ WLC (Ruth, real tokens; synthetic alignment)', () => {
 });
 
 describe('bundled word lists (content/library)', () => {
-  it('has every book of the Bible in each of its source texts, readable by the build', async () => {
-    const { BOOKS } = await import('../../src/lib/pipeline/books');
-    const { classifyFile } = await import('../../src/lib/pipeline/classify');
-    for (const b of BOOKS) {
-      for (const src of b.testament === 'NT' ? ['grc-tr', 'grc-ugnt'] : ['hbo-wlc', 'hbo-uhb']) {
-        const f = file(`content/library/${src}/${b.id}.json`);
-        const issues: import('../../src/lib/pipeline/types').Issue[] = [];
-        const m = readSource(f, issues);
-        expect(issues, `${src}/${b.id}`).toEqual([]);
-        expect(m.size, `${src}/${b.id}`).toBeGreaterThan(0);
-        expect(classifyFile(`${b.id}.json`, f.text)).toMatchObject({ role: 'source', book: b.id });
-      }
+  it.each(BOOKS)('$id has readable word lists in both source texts', (b) => {
+    for (const src of b.testament === 'NT' ? ['grc-tr', 'grc-ugnt'] : ['hbo-wlc', 'hbo-uhb']) {
+      const f = file(`content/library/${src}/${b.id}.json`);
+      const issues: import('../../src/lib/pipeline/types').Issue[] = [];
+      const m = readSource(f, issues);
+      expect(issues, `${src}/${b.id}`).toEqual([]);
+      expect(m.size, `${src}/${b.id}`).toBeGreaterThan(0);
+      expect(classifyFile(`${b.id}.json`, f.text)).toMatchObject({ role: 'source', book: b.id });
     }
   });
 

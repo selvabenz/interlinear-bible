@@ -33,6 +33,10 @@ available.
   and references ("1 John 3:16", "பிலேமோன் 1:10") jump straight there, also from the library
 - **Verse flags** for reviewers, saved on the device, exportable as JSON
 - **English / Tamil interface**
+- **Translation scripts** — bundled serif fonts for Tamil, Devanagari, Telugu, Kannada,
+  Malayalam, Bengali, Gujarati, Gurmukhi and Odia; native book names come from the USFM header,
+  with an English fallback when it is missing. Additional script fonts are cached when used
+  for offline reading.
 - **Offline** — installable; books can be saved for offline use
 - **Import** — only the aligned USFM is needed, for any book; check it in the browser, preview
   it as a local book, and (maintainers, with a GitHub token) publish it for every device as a
@@ -94,5 +98,6 @@ docs/                    content guide, data format, USFM schema, design referen
 - **Hebrew** (when added) — STEPBible TAHOT, CC BY 4.0
 - **ESV** — © Crossway; not included. Fetched per reader from api.esv.org with their own key.
 - **Semantic alignment** — AI-proposed, pending reviewer confirmation
-- **Fonts** — Noto Serif Tamil, Gentium Book Plus, Instrument Sans, IBM Plex Mono (SIL OFL)
+- **Fonts** — Noto Serif families (Tamil, Hebrew and the Indian scripts above), Gentium Book
+  Plus, Instrument Sans, IBM Plex Mono (SIL OFL)
 - **Code** — GPL-3.0 (see [LICENSE](LICENSE))

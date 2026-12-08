@@ -301,7 +301,7 @@
 
   /* translation word */
   .ta-w {
-    font-family: var(--f-ta);
+    font-family: var(--f-tr);
     font-size: var(--ta-size);
     min-height: calc(var(--ta-size) * 1.65);
     line-height: calc(var(--ta-size) * 1.65);
