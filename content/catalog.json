@@ -40,6 +40,26 @@
           "hbo-uhb"
         ]
       }
+    },
+    {
+      "id": "ml-irv-malayalam",
+      "name": "IRV Malayalam",
+      "shortName": "IRV Malayalam",
+      "language": "ml",
+      "dir": "ltr",
+      "licence": "CC BY 4.0",
+      "attribution": "BCS",
+      "url": "",
+      "sources": {
+        "NT": [
+          "grc-tr",
+          "grc-ugnt"
+        ],
+        "OT": [
+          "hbo-wlc",
+          "hbo-uhb"
+        ]
+      }
     }
   ],
   "sources": [
