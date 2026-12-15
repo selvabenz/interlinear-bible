@@ -1,21 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="cover" x1="8" y1="0" x2="56" y2="64" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#2c6f6b"/>
-      <stop offset="1" stop-color="#123e3c"/>
+    <linearGradient id="cover" x1="10" y1="0" x2="54" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#34807a"/>
+      <stop offset="1" stop-color="#0f3836"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="32" cy="26" r="34" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f6dba3" stop-opacity=".34"/>
+      <stop offset=".45" stop-color="#f6dba3" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#f6dba3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="left" x1="9" y1="0" x2="32" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fffdf8"/>
+      <stop offset=".8" stop-color="#fbf6ea"/>
+      <stop offset="1" stop-color="#e6dcc6"/>
+    </linearGradient>
+    <linearGradient id="right" x1="32" y1="0" x2="55" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#dcd1b9"/>
+      <stop offset=".2" stop-color="#f3ecdc"/>
+      <stop offset="1" stop-color="#f8f2e4"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="15" fill="url(#cover)"/>
-  <!-- A cross rises from the meeting point of the two languages. -->
-  <path d="M32 10v16m-6-10h12" fill="none" stroke="#e8bf73" stroke-width="3" stroke-linecap="round"/>
-  <!-- Curved pages and the lower cover form an open Bible. -->
-  <path d="M10 27v23c8-2 15 0 22 4 7-4 14-6 22-4V27" fill="none" stroke="#73aaa0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M11 23c7-1 14 1 19.5 5v21C24 45 18 43 11 44V23Z" fill="#fffdf8"/>
-  <path d="M53 23c-7-1-14 1-19.5 5v21C40 45 46 43 53 44V23Z" fill="#e8f0e8"/>
-  <!-- Paired source and translation lines echo the interlinear reading view. -->
-  <g fill="none" stroke-linecap="round">
-    <path d="m16 30 10 3m12 0 10-3" stroke="#2c6f6b" stroke-width="2.4"/>
-    <path d="m16 34 7 2m18 0 7-2" stroke="#b08745" stroke-width="1.8"/>
-    <path d="m16 39 10 3m12 0 10-3" stroke="#2c6f6b" stroke-width="2.4"/>
+  <rect width="64" height="64" rx="14" fill="url(#cover)"/>
+  <rect width="64" height="64" rx="14" fill="url(#glow)"/>
+  <g transform="translate(32 32) scale(1.07) translate(-32 -38.6)">
+  <!-- Cover edge beneath the pages. -->
+  <path d="M7.5 25.5v24.5c9-1.8 17.5-.4 24.5 4.5 7-4.9 15.5-6.3 24.5-4.5V25.5" fill="none" stroke="#e8bf73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Two pages. -->
+  <path d="M32 27.5C25.5 22.8 17.5 21.3 9.5 22.5v24.5c8-1.2 16 .3 22.5 5Z" fill="url(#left)"/>
+  <path d="M32 27.5c6.5-4.7 14.5-6.2 22.5-5v24.5c-8-1.2-16 .3-22.5 5Z" fill="url(#right)"/>
+  <!-- Interlinear lines: each source word (navy) sits over its translation (rust). -->
+  <g fill="none" stroke-linecap="round" stroke-width="2.1">
+    <path d="M13.5 28.2c2.2-.1 4.3.1 6.3.6m3.4 1c1.7.6 3.3 1.4 4.8 2.3" stroke="#12386b"/>
+    <path d="M13.5 32.4c2.2-.1 4.3.1 6.3.6m3.4 1c1.7.6 3.3 1.4 4.8 2.3" stroke="#b5441a"/>
+    <path d="M13.5 38.7c1.6-.1 3.1 0 4.6.3m3.4.8c2.3.6 4.5 1.6 6.5 2.8" stroke="#12386b"/>
+    <path d="M13.5 42.9c1.6-.1 3.1 0 4.6.3m3.4.8c2.3.6 4.5 1.6 6.5 2.8" stroke="#b5441a"/>
+    <path d="M50.5 28.2c-2.2-.1-4.3.1-6.3.6m-3.4 1c-1.7.6-3.3 1.4-4.8 2.3" stroke="#12386b"/>
+    <path d="M50.5 32.4c-2.2-.1-4.3.1-6.3.6m-3.4 1c-1.7.6-3.3 1.4-4.8 2.3" stroke="#b5441a"/>
+    <path d="M50.5 38.7c-1.6-.1-3.1 0-4.6.3m-3.4.8c-2.3.6-4.5 1.6-6.5 2.8" stroke="#12386b"/>
+    <path d="M50.5 42.9c-1.6-.1-3.1 0-4.6.3m-3.4.8c-2.3.6-4.5 1.6-6.5 2.8" stroke="#b5441a"/>
+  </g>
   </g>
 </svg>
