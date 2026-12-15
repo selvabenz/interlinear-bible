@@ -399,6 +399,31 @@ test('shared scripts ask for a language and changed details require another chec
   await expect(page.locator('.result')).toHaveCount(0);
 });
 
+test('correcting a file language switches the upload destination to Malayalam', async ({ page }) => {
+  const usfm = uwUsfm3JN().replace('\\id 3JN test', '\\id 3JN IRV\n\\rem Language: ta').replace(/சொல்/g, 'വാക്ക്');
+  await page.goto('/#/import');
+  await page.locator('input[type=file]').setInputFiles({ name: '3jn.usfm', mimeType: 'text/plain', buffer: Buffer.from(usfm) });
+  const form = page.getByTestId('import-details');
+  const translation = form.getByRole('combobox', { name: 'Translation', exact: true });
+  await expect(translation).toHaveValue('ta-irv');
+  await form.getByLabel('Language', { exact: true }).fill('Malayalam');
+  await expect(translation).toHaveValue('new');
+  await expect(translation.locator('option[value="ta-irv"]')).toHaveCount(0);
+  await expect(form).toContainText('content/translations/ml-irv-malayalam/');
+  await form.getByLabel('Publisher / copyright holder').fill('Example');
+  await form.getByLabel('Licence', { exact: true }).fill('CC BY 4.0');
+  await page.getByRole('button', { name: 'Check files' }).click();
+  await expect(page.locator('p.err')).toContainText('Confirm the language correction');
+  await form.getByLabel('I confirm this language correction').check();
+  await page.getByRole('button', { name: 'Check files' }).click();
+  const primary = page.locator('.result').filter({ hasText: 'as aligned' });
+  await expect(primary).toContainText('ml-irv-malayalam');
+  await expect(primary).toContainText('Ready');
+  await form.getByLabel('Language', { exact: true }).fill('Tamil');
+  await expect(page.locator('.result')).toHaveCount(0);
+  await expect(translation).toHaveValue('ta-irv');
+});
+
 test('mixed-language uploads are explained before building', async ({ page }) => {
   await page.goto('/#/import');
   await page.locator('input[type=file]').setInputFiles([
@@ -480,7 +505,9 @@ test('import needs only the aligned USFM, even for a book that is not published'
   await expect(page.getByText('Missing files')).toHaveCount(0);
 });
 
-for (const newLanguage of [false, true]) test(`a maintainer publishes ${newLanguage ? 'a new language with its first book' : 'an imported book'} as a GitHub pull request`, async ({ page }) => {
+for (const language of [null, 'hi', 'ml']) test(`a maintainer publishes ${language ? `a new ${language} language with its first book` : 'an imported book'} as a GitHub pull request`, async ({ page }) => {
+  const newLanguage = language !== null;
+  const languageName = language === 'ml' ? 'Malayalam' : 'Hindi';
   test.skip(isPhone(page), 'file picking is covered on desktop');
   // GitHub API, mocked: record what the app sends
   const sent: { method: string; path: string; body: Record<string, unknown> | null }[] = [];
@@ -513,9 +540,12 @@ for (const newLanguage of [false, true]) test(`a maintainer publishes ${newLangu
   await expect(page.getByTestId('publish-settings')).toContainText('OK — maintainer can write to selvabenz/interlinear-bible');
 
   await page.goto('/#/import');
-  const usfm = newLanguage ? uwUsfm3JN().replace('\\id 3JN test', '\\id 3JN IRV Hindi\n\\rem Language: hi').replace(/சொல்/g, 'शब्द') : uwUsfm3JN();
+  const usfm = newLanguage ? uwUsfm3JN().replace('\\id 3JN test', `\\id 3JN IRV ${languageName}\n\\rem Language: ${language}`).replace(/சொல்/g, language === 'ml' ? 'വാക്ക്' : 'शब्द') : uwUsfm3JN();
   await page.locator('input[type=file]').setInputFiles({ name: '3jn-aligned.usfm', mimeType: 'text/plain', buffer: Buffer.from(usfm) });
   if (newLanguage) {
+    await expect(page.getByLabel('Language', { exact: true })).toHaveValue(languageName);
+    await expect(page.getByRole('combobox', { name: 'Translation', exact: true })).toHaveValue('new');
+    await expect(page.getByRole('combobox', { name: 'Translation', exact: true }).locator('option[value="ta-irv"]')).toHaveCount(0);
     await page.getByLabel('Publisher / copyright holder').fill('Example');
     await page.getByLabel('Licence', { exact: true }).fill('CC BY 4.0');
   }
@@ -525,7 +555,7 @@ for (const newLanguage of [false, true]) test(`a maintainer publishes ${newLangu
 
   const tree = sent.find((s) => s.path.endsWith('/git/trees'))!.body as { base_tree: string; tree: { path: string }[] };
   expect(tree.base_tree).toBe('basetree');
-  const id = newLanguage ? 'hi-irv-hindi' : 'ta-irv';
+  const id = newLanguage ? `${language}-irv-${languageName.toLowerCase()}` : 'ta-irv';
   expect(tree.tree.map((t) => t.path).sort()).toEqual([
     ...(newLanguage ? ['content/catalog.json'] : []),
     'content/maps/grc-ugnt__grc-tr/3JN.json', `content/translations/${id}/3JN.aligned.usfm`
@@ -536,7 +566,7 @@ for (const newLanguage of [false, true]) test(`a maintainer publishes ${newLangu
   if (newLanguage) {
     const catalog = JSON.parse(blobs.find((b) => b.includes('"translations"'))!);
     expect(catalog.translations.slice(0, -1)).toEqual(repositoryCatalog.translations);
-    expect(catalog.translations.at(-1)).toMatchObject({ id, language: 'hi', name: 'IRV Hindi', licence: 'CC BY 4.0', attribution: 'Example' });
+    expect(catalog.translations.at(-1)).toMatchObject({ id, language, name: `IRV ${languageName}`, licence: 'CC BY 4.0', attribution: 'Example' });
   }
   const pr = sent.find((s) => s.path.endsWith('/pulls'))!.body!;
   expect(pr).toMatchObject({ base: 'main', title: `content(3JN): 3 John (${id})` });

@@ -92,6 +92,7 @@
   let localTranslationIds = $state<string[]>([]);
   const inspection = $derived(inspectImport(files));
   const code = $derived(languageCode(language));
+  const matchingTranslations = $derived(catalog?.translations.filter((t) => t.language.split('-')[0] === code) ?? []);
   const selected = $derived(catalog?.translations.find((t) => t.id === translation));
   const newTranslation = $derived(translation === 'new');
   const details = $derived<TranslationInfo | undefined>(newTranslation ? {
@@ -126,7 +127,7 @@
 
   // Editing confirmed details invalidates all preview/publish actions from the previous check.
   $effect(() => {
-    void JSON.stringify([files, translation, details, bookNames, languageOverride]);
+    void JSON.stringify([files, language, translation, details, bookNames, languageOverride]);
     res = null; savedKeys = {}; pub = {};
   });
 
@@ -136,7 +137,7 @@
         catalog = c;
         if (files.length) suggest();
       })
-      .catch(() => (translation ||= 'ta-irv'));
+      .catch(() => { err = 'Could not load the translation list. Reload the page and try again.'; });
     refreshLocal();
     listLocalTranslations().then((items) => (localTranslationIds = items.map((t) => t.id)));
   });
@@ -171,6 +172,9 @@
     err = '';
     try {
       if (!details) throw new Error('Please choose a translation.');
+      if (!validLanguage(code)) throw new Error('Please choose a recognised language.');
+      if (details.language.split('-')[0] !== code)
+        throw new Error('The translation must match the selected language. Choose a translation for this language or add a new one.');
       if (inspection.languages.length > 1) throw new Error('These files contain different languages. Please upload one language at a time.');
       if (!inspection.books.length) throw new Error('No aligned Bible books were found. Choose USFM files with word alignment (\\zaln), or a ZIP containing them.');
       if (inspection.books.some((b) => !bookInfo(b.id))) throw new Error('A book could not be identified. Its USFM file needs a valid \\id book code, such as PHM or MAT.');
@@ -332,13 +336,14 @@
             <span>{T.translation}</span>
             <select class="input" bind:value={translation}>
               <option value="new">{ta ? 'புதிய மொழிபெயர்ப்பைச் சேர்' : 'Add a new translation'}</option>
-              {#each catalog?.translations ?? [] as t (t.id)}
+              {#each matchingTranslations as t (t.id)}
                 <option value={t.id}>{t.name}</option>
               {/each}
             </select>
           </label>
         </div>
         <p class="muted small">Search {WORLD_LANGUAGES.length.toLocaleString('en')} languages by name or code. {#if validLanguage(code)}Selected: {languageLabel(code)} ({code}).{/if} <a href={LANGUAGE_SOURCE} target="_blank" rel="noopener">Language list: IANA</a></p>
+        {#if details}<p class="muted small">Upload folder: <code>content/translations/{activeId}/</code></p>{/if}
         {#if inspection.books[0]}
           <p class="muted small">{inspection.books[0].language.evidence}{inspection.candidates.length > 1 ? `: ${inspection.candidates.map(languageLabel).join(', ')}` : ''}.</p>
         {/if}
