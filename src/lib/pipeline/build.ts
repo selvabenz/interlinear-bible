@@ -10,6 +10,7 @@ import type {
 } from './types';
 import { readAligned, type ReadResult, type RGroup } from './reader';
 import { bookInfo, normaliseBookId } from './books';
+import { headerBookName } from './usfm';
 import { findSourceToken, stripPunct } from './match';
 import { normStrong } from './strong';
 import { decodeTokens, isCompactTokens, type CompactTokens } from './tokens';
@@ -401,7 +402,7 @@ export function buildBook(input: BuildInput): BuildResult {
     issues.push({ level: 'info', code: 'stats.target-unaligned', message: `${stats.targetUnaligned} of ${stats.targetWords} translation words are not aligned to a source word` });
   }
 
-  const nativeName = A.header.toc2 || A.header.h;
+  const nativeName = headerBookName(A.header);
   if (!nativeName) {
     issues.push({
       level: 'warning', code: 'header.name', file: input.aligned.name,

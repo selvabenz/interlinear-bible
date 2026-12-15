@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import type { BookMeta, Catalog, CatalogBook } from '../lib/pipeline/types';
   import { BOOKS, localBookName } from '../lib/pipeline/books';
+  import { showTextScript } from '../lib/script';
   import { loadCatalog, bookUrl, saveForOffline, isSavedOffline, editionsOf, pickEdition } from '../lib/data/loader';
   import { listLocalBooks } from '../lib/data/local';
   import { LABELS } from '../lib/i18n/labels';
@@ -83,6 +84,7 @@
     });
   });
   const available = $derived(entries.filter((e) => e.data));
+  $effect(() => showTextScript(available.map((e) => e.native).join(' '), translation?.language));
   const groups = $derived(
     (['OT', 'NT'] as const)
       .map((t) => ({

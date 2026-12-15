@@ -8,6 +8,7 @@
   import { loadBook, loadCatalog, forgetBook, LoadedBook, editionsOf, pickEdition } from '../lib/data/loader';
   import { deleteLocalBook, listLocalBooks } from '../lib/data/local';
   import { bookInfo } from '../lib/pipeline/books';
+  import { showTextScript } from '../lib/script';
   import { sourcesFor } from '../lib/pipeline/sources';
   import {
     passageVerses, passageChapters, referencedChapters, verseNotes, detailFor, occurrences,
@@ -72,6 +73,7 @@
   const pIndex = $derived(passage ? passages.indexOf(passage) : -1);
   const translation = $derived(catalog?.translations.find((t) => t.id === route.translation));
   const targetRtl = $derived(translation?.dir === 'rtl');
+  $effect(() => showTextScript(meta?.name.native, translation?.language));
   const sourceInfo = $derived(catalog?.sources.find((s) => s.id === meta?.source));
   const srcRtl = $derived(sourceInfo ? sourceInfo.dir === 'rtl' : meta?.testament === 'OT');
   const rowRtl = $derived(prefs.order === 'source' ? srcRtl : targetRtl);

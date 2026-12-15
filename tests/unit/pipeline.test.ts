@@ -1,10 +1,10 @@
-import { describe, it, expect } from 'vitest';
+﻿import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { buildBook, derivePassages, stripPunct } from '../../src/lib/pipeline/build';
 import { classifyFile } from '../../src/lib/pipeline/classify';
-import { tokenize } from '../../src/lib/pipeline/usfm';
+import { tokenize, headerBookName } from '../../src/lib/pipeline/usfm';
 import type { Issue } from '../../src/lib/pipeline/types';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -176,6 +176,13 @@ describe('helpers', () => {
     const named = buildBook({ ...PHM, translation: 'hi-irv', aligned: { ...PHM.aligned, text: text.replace('\\c 1', '\\toc2 फिलेमोन\n\\c 1') } });
     expect(named.book!.name.native).toBe('फिलेमोन');
     expect(named.issues.some((i) => i.code === 'header.name')).toBe(false);
+  });
+  it('uses \\h when \\toc2 only repeats the \\toc3 abbreviation', () => {
+    expect(headerBookName({ id: 'MRK', h: 'മർക്കൊസ്', toc2: 'മർക്കൊ.', toc3: 'മർക്കൊ.' })).toBe('മർക്കൊസ്');
+    expect(headerBookName({ id: 'PHM', h: 'பிலேமோன்', toc2: 'பிலேமோன்', toc3: 'பிலே' })).toBe('பிலேமோன்');
+    expect(headerBookName({ id: 'RUT', toc2: 'Rut', toc3: 'Rut' })).toBe('Rut');
+    expect(headerBookName({ id: 'RUT', h: 'Ruth' })).toBe('Ruth');
+    expect(headerBookName({ id: 'RUT' })).toBeUndefined();
   });
   it('classifies files by content', () => {
     expect(classifyFile('58PHMIRVTam.aligned.usfm', PHM.aligned.text)).toMatchObject({ role: 'aligned', book: 'PHM' });

@@ -43,11 +43,13 @@ export default defineConfig({
       workbox: {
         // The app shell (JS, CSS, fonts, icons) is precached. Bible data is cached at runtime
         // so a newly published book shows up without a new app release.
-        // Only the font subsets the app needs (Latin, Greek, Tamil) are precached;
-        // the fonts' other subsets (Cyrillic, Vietnamese …) are fetched only if ever used.
+        // Only the fonts every reader needs are precached: the interface, Greek and Tamil ones,
+        // in their Latin, Greek and Tamil subsets. The other scripts' fonts (src/fonts.ts) and the
+        // remaining subsets (Cyrillic, Vietnamese …) are fetched when first used and then kept
+        // by the ib-fonts cache below.
         globPatterns: [
           '**/*.{js,css,html,svg,png,webmanifest}',
-          '**/*-{latin,latin-ext,greek,greek-ext,tamil}-*.woff2'
+          '**/{instrument-sans,ibm-plex-mono,gentium-book-plus,noto-serif-tamil}-{latin,latin-ext,greek,greek-ext,tamil}-*.woff2'
         ],
         globIgnores: ['data/**'],
         navigateFallback: 'index.html',

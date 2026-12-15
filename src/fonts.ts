@@ -4,8 +4,9 @@
  *
  * Translation text is set in one font per script, not per language (Marathi and Nepali use the
  * Devanagari font, Assamese the Bengali one). To support another script: add its @fontsource
- * package, import its 400 and 500 weights below, and add the family to --f-tr and --f-tr-head
- * in app.css (and to the font stack in scripts/build-seo.ts).
+ * package, import its 400 and 500 weights below, add the family to --f-tr-all and a data-script
+ * rule in app.css, list the script in src/lib/script.ts (and add the family to the font stack
+ * in scripts/build-seo.ts).
  */
 
 // interface, source texts, references
