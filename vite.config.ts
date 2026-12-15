@@ -5,8 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
-// The site is served at the root of the custom domain https://gospelark.in/, so the base is '/'.
-// Set BASE_PATH only to serve from a sub-path (e.g. /interlinear-bible/ on <user>.github.io).
+// Local development uses '/'; deployment sets the GitHub Pages repository path.
 const base = process.env.BASE_PATH || '/';
 
 export default defineConfig({

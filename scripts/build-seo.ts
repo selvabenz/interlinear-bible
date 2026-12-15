@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DIST = 'dist';
-const SITE = (process.env.SITE_URL || 'https://gospelark.in').replace(/\/$/, '');
+const SITE = (process.env.SITE_URL || 'https://selvabenz.github.io').replace(/\/$/, '');
 const BASE = process.env.BASE_PATH || '/';
 
 interface Catalog {

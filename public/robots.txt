@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://gospelark.in/sitemap.xml
+Sitemap: https://selvabenz.github.io/interlinear-bible/sitemap.xml
