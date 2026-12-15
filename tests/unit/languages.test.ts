@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { WORLD_LANGUAGES, searchLanguages, resolveLanguage, isKnownLanguage, languageDirection } from '../../src/lib/data/languages';
 import { detectLanguage } from '../../src/lib/data/import-details';
 import { langName } from '../../src/lib/i18n/labels';
+import { textScript } from '../../src/lib/script';
 
 it('bundles the world registry with unique registered codes', () => {
   expect(WORLD_LANGUAGES.length).toBeGreaterThan(8000);
@@ -35,4 +36,17 @@ it('recognises explicit full language names but keeps book-code filenames from b
   expect(detectLanguage({ name: 'rut-aligned.usfm', text: '\\id RUT\n\\c 1\n\\v 1 \\w தமிழ்|x-occurrence="1"\\w*' }).code).toBe('ta');
   expect(languageDirection('Urdu')).toBe('rtl');
   expect(languageDirection('Zeme Naga')).toBe('ltr');
+});
+
+it('names the script of translation text so its own font is asked for first', () => {
+  expect(textScript('മർക്കൊസ്', 'ml')).toBe('Mlym');
+  expect(textScript('1 யோவான்')).toBe('Taml');
+  expect(textScript('मरकुस', 'bho')).toBe('Deva');
+  expect(textScript('Ruth', 'nzm')).toBeUndefined();
+  // no text yet: the language's registered script, or the script subtag
+  expect(textScript(undefined, 'ml')).toBe('Mlym');
+  expect(textScript('', 'as')).toBe('Beng');
+  expect(textScript(undefined, 'sa-Telu')).toBe('Telu');
+  expect(textScript(undefined, 'nzm')).toBeUndefined();
+  expect(textScript(undefined, 'ur')).toBeUndefined();
 });

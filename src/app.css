@@ -60,14 +60,14 @@
   --shadow-pop: 0 18px 40px -18px rgba(31, 42, 51, 0.38);
 
   --f-ui: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* translation text: one family per script (see src/fonts.ts); the browser takes each
-     character from the first family that has it, so the order only matters for Latin */
-  --f-tr: 'Vijaya', 'Noto Serif Tamil', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Kannada',
+  /* translation text: one family per script (see src/fonts.ts). The script being read comes
+     first (the data-script rules below): joiners and punctuation are in every one of these
+     fonts, so the browser would otherwise fetch each family listed ahead of the right one. */
+  --f-tr-all: 'Noto Serif Tamil', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Kannada',
     'Noto Serif Malayalam', 'Noto Serif Bengali', 'Noto Serif Gujarati', 'Noto Serif Gurmukhi', 'Noto Serif Oriya',
     'Latha', 'Nirmala UI', serif;
-  --f-tr-head: 'Noto Serif Tamil', 'Noto Serif Devanagari', 'Noto Serif Telugu', 'Noto Serif Kannada',
-    'Noto Serif Malayalam', 'Noto Serif Bengali', 'Noto Serif Gujarati', 'Noto Serif Gurmukhi', 'Noto Serif Oriya',
-    'Latha', 'Nirmala UI', serif;
+  --f-tr: 'Vijaya', var(--f-tr-all);
+  --f-tr-head: var(--f-tr-all);
   --f-gr: 'Gentium Book Plus', 'SBL Greek', 'Times New Roman', serif;
   --f-he: 'SBL Hebrew', 'Noto Serif Hebrew', 'Ezra SIL', 'Times New Roman', serif;
   --f-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', monospace;
@@ -87,6 +87,40 @@
 
   color-scheme: light;
 }
+/* the script of the translation on screen (set by src/lib/script.ts); Tamil is the default */
+:root[data-script='Deva'] {
+  --f-tr: 'Noto Serif Devanagari', var(--f-tr-all);
+  --f-tr-head: 'Noto Serif Devanagari', var(--f-tr-all);
+}
+:root[data-script='Telu'] {
+  --f-tr: 'Noto Serif Telugu', var(--f-tr-all);
+  --f-tr-head: 'Noto Serif Telugu', var(--f-tr-all);
+}
+:root[data-script='Knda'] {
+  --f-tr: 'Noto Serif Kannada', var(--f-tr-all);
+  --f-tr-head: 'Noto Serif Kannada', var(--f-tr-all);
+}
+:root[data-script='Mlym'] {
+  --f-tr: 'Noto Serif Malayalam', var(--f-tr-all);
+  --f-tr-head: 'Noto Serif Malayalam', var(--f-tr-all);
+}
+:root[data-script='Beng'] {
+  --f-tr: 'Noto Serif Bengali', var(--f-tr-all);
+  --f-tr-head: 'Noto Serif Bengali', var(--f-tr-all);
+}
+:root[data-script='Gujr'] {
+  --f-tr: 'Noto Serif Gujarati', var(--f-tr-all);
+  --f-tr-head: 'Noto Serif Gujarati', var(--f-tr-all);
+}
+:root[data-script='Guru'] {
+  --f-tr: 'Noto Serif Gurmukhi', var(--f-tr-all);
+  --f-tr-head: 'Noto Serif Gurmukhi', var(--f-tr-all);
+}
+:root[data-script='Orya'] {
+  --f-tr: 'Noto Serif Oriya', var(--f-tr-all);
+  --f-tr-head: 'Noto Serif Oriya', var(--f-tr-all);
+}
+
 
 :root[data-theme='dark'] {
   --bg: #11161a;

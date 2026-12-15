@@ -2,7 +2,7 @@ import type { InputFile } from '../pipeline/build';
 import type { TranslationInfo } from '../pipeline/types';
 import { classifyFile } from '../pipeline/classify';
 import { bookInfo } from '../pipeline/books';
-import { readHeader } from '../pipeline/usfm';
+import { readHeader, headerBookName } from '../pipeline/usfm';
 import { resolveLanguage, isKnownLanguage, worldLanguageLabel, namedLanguages } from './languages';
 
 export function languageCode(value: string): string {
@@ -52,7 +52,7 @@ export function inspectImport(files: InputFile[]) {
   const books = aligned.map((f) => {
     const id = classifyFile(f.name, f.text).book ?? '';
     const h = readHeader(f.text);
-    return { id, name: h.toc2 || h.h || bookInfo(id)?.en || '', file: f.name, language: detectLanguage(f) };
+    return { id, name: headerBookName(h) || bookInfo(id)?.en || '', file: f.name, language: detectLanguage(f) };
   });
   const languages = [...new Set(books.flatMap((b) => b.language.code ? [b.language.code] : []))];
   const candidates = [...new Set(books.flatMap((b) => b.language.candidates))];
@@ -86,7 +86,7 @@ export function withBookNames(files: InputFile[], names: Record<string, string>)
     const c = classifyFile(f.name, f.text);
     if (!c.book || !['aligned', 'semantic'].includes(c.role) || !names[c.book]?.trim()) return f;
     const name = names[c.book].replace(/[\r\n\\]/g, ' ').trim();
-    if (readHeader(f.text).toc2 === name || (!readHeader(f.text).toc2 && readHeader(f.text).h === name)) return f;
+    if (headerBookName(readHeader(f.text)) === name) return f;
     const text = f.text.replace(/^\\toc2[^\S\n]+[^\n]*$/gm, '');
     return { ...f, text: text.replace(/\\c\s+\d/, (m) => `\\toc2 ${name}\n${m}`) };
   });

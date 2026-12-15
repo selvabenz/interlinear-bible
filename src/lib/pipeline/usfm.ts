@@ -84,6 +84,15 @@ export function readHeader(text: string): UsfmHeader {
   return { id, h: get('h'), toc1: get('toc1'), toc2: get('toc2'), toc3: get('toc3'), mt: get('mt1') ?? get('mt') };
 }
 
+/**
+ * The book's name in the translation: \toc2 (the short name), else \h. Some files repeat the
+ * \toc3 abbreviation in \toc2; then \h is the name.
+ */
+export function headerBookName(h: UsfmHeader): string | undefined {
+  const abbreviation = !!h.toc2 && !!h.h && h.toc2 === h.toc3 && h.h !== h.toc2;
+  return (abbreviation ? h.h : h.toc2 || h.h) || undefined;
+}
+
 /** Line number (1-based) of a character offset — used in issue messages. */
 export function lineOf(text: string, at: number): number {
   let n = 1;
