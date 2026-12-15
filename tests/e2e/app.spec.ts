@@ -649,6 +649,32 @@ test('alignment is drawn as groups: 1:1, 1:N, N:1, N:M, source-only and translat
   await expect(unitOf('t:1:1.5')).toHaveAttribute('data-align', '0:1');
 });
 
+test('words from another verse carry that verse number, in both views and word orders', async ({ page }) => {
+  // translation order: verse 8 renders Greek words of verse 9, which are numbered 9
+  for (const view of ['read', 'study']) {
+    await page.goto(`/#/${view}/ta-irv/PHM/APPEAL`);
+    const mark = page.locator('#v1\\:8 .src-w .xv').first();
+    await expect(mark).toHaveText('9');
+    await expect(mark).toHaveAttribute('title', 'Source text of verse 9');
+    // words of the verse itself are not numbered
+    await expect(page.locator('#v1\\:8 .stack').first().locator('.xv')).toHaveCount(0);
+  }
+
+  // the chosen word says where its source is, and the number goes there
+  await page.goto('/#/read/ta-irv/PHM/APPEAL');
+  await page.locator('#v1\\:8 .stack:has(.xv) .ta-w').first().click();
+  await expect(page.locator('.xref')).toContainText('Source text of verse 9');
+  await page.locator('#v1\\:8 .xv').first().click();
+  await expect(page.locator('#v1\\:9 .vnum')).toBeInViewport();
+
+  // source order: the translation words are the ones from another verse
+  await page.evaluate(() => localStorage.setItem('ib-prefs', JSON.stringify({ v: 2, order: 'source' })));
+  await page.reload();
+  const rendered = page.locator('#v1\\:8 .tband .xv').first();
+  await expect(rendered).toHaveText('9');
+  await expect(rendered).toHaveAttribute('title', 'Rendered in verse 9');
+});
+
 test('the import and settings pages have a way back', async ({ page }) => {
   // opened directly: back goes to the library
   await page.goto('/#/import');

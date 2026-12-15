@@ -13,8 +13,11 @@
     srcRtl: boolean;
     onclose: () => void;
     onpick: (key: string) => void;
+    /** the word's other side sits in another verse: what to say, and how to go there */
+    crossText?: string;
+    oncross?: () => void;
   }
-  let { d, L, variant, occ, occTitle, englishVerse, srcRtl, onclose, onpick }: Props = $props();
+  let { d, L, variant, occ, occTitle, englishVerse, srcRtl, onclose, onpick, crossText, oncross }: Props = $props();
   const tone = $derived(STATUS[d.status]?.tone ?? '');
 </script>
 
@@ -24,6 +27,7 @@
       <span class="ta">{d.ta}</span>
       <span class="gr" dir={srcRtl ? 'rtl' : undefined}>{d.gr}</span>
       {#if d.tr}<span class="tr">{d.tr}</span>{/if}
+      {#if crossText}<button class="xref" onclick={oncross}>{crossText} →</button>{/if}
     </div>
     <div class="spacer"></div>
     <div class="codes">
@@ -133,6 +137,20 @@
   .words .gr[dir='rtl'],
   .lemma[dir='rtl'] {
     font-family: var(--f-he);
+  }
+  .xref {
+    align-self: flex-start;
+    margin-top: 2px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--gold);
+    font-size: 12px;
+    text-align: start;
+    cursor: pointer;
+  }
+  .xref:hover {
+    text-decoration: underline;
   }
   .words .tr {
     font-family: var(--f-gr);

@@ -139,7 +139,8 @@ export interface Detail {
   statusText: string;
   note: string;
   strongs: string[];
-  crossTo?: string;
+  crossTo?: string;        // the verse the other side sits in, when different (short label)
+  crossRef?: string;       // the same verse as "c:v"
 }
 
 export function detailFor(book: LoadedBook, key: string, ui: UiLang, L: Labels): Detail | null {
@@ -167,7 +168,8 @@ export function detailFor(book: LoadedBook, key: string, ui: UiLang, L: Labels):
       statusText: u ? statusLabel(unitStatus(u), ui) : tw.sup ? tw.sup.s.replace(/_/g, ' ').toLowerCase() : '',
       note: u?.note || u?.reason || tw.sup?.r || '',
       strongs: tw.st,
-      crossTo: other ? shortRef(other, ref) : undefined
+      crossTo: other ? shortRef(other, ref) : undefined,
+      crossRef: other
     };
   }
   const sw = book.source(key.slice(2));
@@ -192,7 +194,8 @@ export function detailFor(book: LoadedBook, key: string, ui: UiLang, L: Labels):
     statusText: u ? statusLabel(unitStatus(u), ui) : tws.length ? '' : L.notRendered,
     note: u?.note || u?.reason || '',
     strongs: [sw.st],
-    crossTo: other ? shortRef(other, ref) : undefined
+    crossTo: other ? shortRef(other, ref) : undefined,
+    crossRef: other
   };
 }
 
