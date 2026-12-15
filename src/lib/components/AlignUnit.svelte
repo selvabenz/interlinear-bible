@@ -4,7 +4,8 @@
    * source word with the translation word(s) of its alignment group directly beneath (or above,
    * in translation order). The shape shows the kind of link: a phrase under one word (1:N), one
    * word under a rule spanning several (N:1), a dash for a source word left untranslated (1:∅),
-   * [brackets] for a word the translation added (∅:1).
+   * [brackets] for a word the translation added (∅:1). Words that belong to another verse carry
+   * that verse's number as a small superscript, the way a printed Bible numbers its verses.
    */
   import { alignCount, type AlignUnit, type Order, type SCell } from '../data/align';
   import type { Item } from '../data/model';
@@ -41,7 +42,7 @@
   const stJoined = $derived(unit.src.map((c) => c.st).filter(Boolean).join(' '));
   /** one column per source word; a single empty column when there is none */
   const cols = $derived<(SCell | null)[]>(unit.src.length ? unit.src : [null]);
-  type Row = 'type' | 'stTop' | 'st' | 'tr' | 'src' | 'link' | 'ta' | 'gl' | 'mo' | 'cross';
+  type Row = 'type' | 'stTop' | 'st' | 'tr' | 'src' | 'link' | 'ta' | 'gl' | 'mo';
   /**
    * The rows of the unit, top to bottom. Source order follows the printed interlinear:
    * Strong's · transliteration · source word · translation · gloss · parsing.
@@ -67,7 +68,6 @@
       if (layers.gloss) r.push('gl');
       if (layers.morph) r.push('mo');
     }
-    if (unit.crossTo && unit.crossRef) r.push('cross');
     return r;
   });
 
@@ -80,6 +80,12 @@
       gl: unit.src.map((c) => c.gl).filter(Boolean).join(' · ') || unit.note || '',
       st: stJoined
     });
+  }
+  /** the other side sits in another verse: its words carry that verse's number */
+  const cross = $derived(unit.crossTo && unit.crossRef ? unit.crossTo : null);
+  function jump(e: Event) {
+    e.stopPropagation();
+    oncross(unit.crossRef!);
   }
   function pick(e: Event, key: string) {
     e.stopPropagation();
@@ -98,6 +104,10 @@
   whole group (the translation words, the link rule, the type) span every column; a source
   column leaves an empty slot in those rows, so its own rows line up around them.
 -->
+{#snippet verseMark()}
+  <button class="xv" dir="ltr" title={crossTitle} aria-label={crossTitle} onclick={jump} onkeydown={(e) => e.stopPropagation()}>{cross}</button>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
 <span
   class="stack {mode} a-{cls}"
@@ -122,7 +132,7 @@
         {#each rows as kind (kind)}
           {#if kind === 'st'}<span class="row st" dir="ltr">{c.st}</span>
           {:else if kind === 'tr'}<span class="row tr" dir="ltr">{c.tr}</span>
-          {:else if kind === 'src'}<span class="row src-w" dir={srcRtl ? 'rtl' : undefined}>{c.w}</span>
+          {:else if kind === 'src'}<span class="row src-w" dir={srcRtl ? 'rtl' : undefined}>{#if cross && tFirst && j === 0}{@render verseMark()}{/if}{c.w}</span>
           {:else if kind === 'gl'}<span class="row gl" dir="ltr">{c.gl}</span>
           {:else if kind === 'mo'}<span class="row mo" dir="ltr">{c.mo}</span>
           {:else}<span class="slot"></span>{/if}
@@ -149,6 +159,7 @@
       <span class="link span" class:up={upMany} class:down={downMany} aria-hidden="true" style="grid-row: {i + 1}"></span>
     {:else if kind === 'ta'}
       <span class="tband span" class:second={!tFirst} dir={targetRtl ? 'rtl' : 'ltr'} lang={targetLanguage} style="grid-row: {i + 1}">
+        {#if cross && !tFirst}{@render verseMark()}{/if}
         {#each unit.tgt as c (c.key)}
           <span class="row ta-w" class:added={!unit.src.length} class:muted={tgtMuted} class:on={sel === c.key} role="button" tabindex="-1" data-key={c.key}
             aria-pressed={sel === c.key} onclick={(e) => pick(e, c.key)} onkeydown={(e) => onkey(e, c.key)}>{c.text}</span>
@@ -156,16 +167,6 @@
           <span class="row ta-w null" aria-label="no translation word">–</span>
         {/each}
       </span>
-    {:else if kind === 'cross'}
-      <button
-        class="cross span"
-        style="grid-row: {i + 1}"
-        title={crossTitle}
-        onclick={(e) => {
-          e.stopPropagation();
-          oncross(unit.crossRef!);
-        }}>↗ {unit.crossTo}</button
-      >
     {/if}
   {/each}
 </span>
@@ -423,21 +424,45 @@
     line-height: 14px;
     color: var(--muted-2);
   }
-  .cross {
+  /*
+   * Words from another verse: that verse's number, set like a verse number in running text.
+   * It takes no row of its own, so every unit on a line keeps the same height.
+   */
+  .xv {
     position: relative;
-    justify-self: start;
-    margin-top: 2px;
-    padding: 1px 6px;
+    top: -0.75em;
+    margin: 0;
+    margin-inline-end: 2px;
+    padding: 0 1px;
     border: none;
-    border-radius: 999px;
-    background: var(--mark-soft);
-    color: var(--mark);
-    font-size: 10px;
-    font-family: var(--f-mono);
-  }
-  .read .cross {
-    background: var(--gold-soft);
+    border-radius: 3px;
+    background: none;
     color: var(--gold);
+    font-family: var(--f-mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0;
+    cursor: pointer;
+  }
+  .tband .xv {
+    top: 0;
+    align-self: flex-start;
+    margin-top: calc(var(--ta-size) * 0.2);
+    margin-inline-end: -0.28em;
+  }
+  .cont .xv {
+    color: var(--muted-5);
+  }
+  .xv:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  @media (hover: hover) {
+    .xv:hover {
+      color: var(--accent-ink);
+      text-decoration: underline;
+    }
   }
   @media (max-width: 600px) {
     .stack {

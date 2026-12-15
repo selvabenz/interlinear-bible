@@ -354,9 +354,12 @@
     sel = sel === key ? null : key;
   }
 
+  /** Go to a verse: open its passage when it is another one, then scroll the verse into view. */
   function goToVerse(ref: string) {
     const p = passageOf(passages, ref);
-    if (p) routeTo(mode, p.id);
+    if (!p) return;
+    ui.scrollVerse = ref;
+    if (p.id !== passage?.id) routeTo(mode, p.id);
   }
 
   function setOrder(o: Order) {
@@ -478,6 +481,10 @@
   });
 
   const crossTitle = $derived(prefs.order === 'target' ? L.sourceOf : L.realizedIn);
+  /** For the chosen word: where its other side sits, when that is another verse. */
+  const detailCross = $derived(
+    detail?.crossTo ? (detail.key.startsWith('t:') ? L.sourceOf : L.realizedIn)(detail.crossTo) : undefined
+  );
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -540,7 +547,8 @@
 
         {#if detail && detail.ref === row.ref && (mode === 'read' || narrow)}
           <DetailCard d={detail} {L} variant={mode === 'read' ? 'read' : 'inline'} {occ} {occTitle} {srcRtl}
-            englishVerse={esv?.[row.ref]} onclose={() => (sel = null)} onpick={onOccPick} />
+            englishVerse={esv?.[row.ref]} onclose={() => (sel = null)} onpick={onOccPick}
+            crossText={detailCross} oncross={() => detail.crossRef && goToVerse(detail.crossRef)} />
         {/if}
 
         {#if flagOpen === row.ref}
@@ -716,7 +724,8 @@
             {#if detail}
               <div class="panel card">
                 <DetailCard d={detail} {L} variant="panel" {occ} {occTitle} {srcRtl} englishVerse={esv?.[detail.ref]}
-                  onclose={() => (sel = null)} onpick={onOccPick} />
+                  onclose={() => (sel = null)} onpick={onOccPick}
+                  crossText={detailCross} oncross={() => detail.crossRef && goToVerse(detail.crossRef)} />
               </div>
             {:else}
               <div class="empty card">
