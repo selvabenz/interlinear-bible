@@ -101,7 +101,8 @@ export function readSource(f: InputFile, issues: Issue[]): Map<string, SourceWor
       const st = normStrong(strong) || strong;
       const w: SourceWord = {
         i: t.inst !== undefined && t.inst !== '' ? parseInt(String(t.inst), 10) : k + 1,
-        w: String(t.word ?? ''),
+        // STEPBible marks the end of a paragraph with ¶ on the word; it is not part of the text
+        w: String(t.word ?? '').replace(/\s*¶/g, ''),
         tr: String(t.translit ?? ''),
         gl: String(t.gloss ?? ''),
         lm: String(t.lemma ?? ''),
@@ -314,7 +315,7 @@ export function buildBook(input: BuildInput): BuildResult {
       kind: u.kind,
       src: srcRef,
       idx,
-      content: a['x-content'] ?? '',
+      content: (a['x-content'] ?? '').replace(/\s*¶/g, ''),
       st: a['x-strong'] ? a['x-strong'].split(',') : [],
       real: a['x-real'] ?? '',
       props: a['x-props'] ? a['x-props'].split(/\s+/).filter(Boolean) : [],
