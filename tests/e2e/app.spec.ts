@@ -10,6 +10,16 @@ import { readFileSync } from 'node:fs';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1000) < 700;
 
+/** New-language scenarios must stay new when more translations are published. */
+async function withoutPublishedLanguages(page: Page, languages: string[]) {
+  await page.route('**/data/catalog.json', async (route) => {
+    const catalog = await (await route.fetch()).json();
+    const translations = catalog.translations.filter((t: { language: string }) => !languages.includes(t.language.split('-')[0]));
+    const ids = new Set(translations.map((t: { id: string }) => t.id));
+    await route.fulfill({ json: { ...catalog, translations, books: catalog.books.filter((b: { translation: string }) => ids.has(b.translation)) } });
+  });
+}
+
 /** The app bar's menu, and a settings group inside it. */
 async function openMenu(page: Page) {
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
@@ -356,6 +366,7 @@ function uwUsfm3JN(): string {
 }
 
 test('upload detects a new language, confirms details and remembers its preview', async ({ page }) => {
+  await withoutPublishedLanguages(page, ['hi']);
   const usfm = uwUsfm3JN().replace('\\id 3JN test', '\\id 3JN IRV Hindi\n\\rem Language: hin')
     .replace(/சொல்/g, 'शब्द').replace('\\h 3 யோவான்', '\\h 3 यूहन्ना');
   await page.goto('/#/import');
@@ -384,6 +395,7 @@ test('upload detects a new language, confirms details and remembers its preview'
 });
 
 test('shared scripts ask for a language and changed details require another check', async ({ page }) => {
+  await withoutPublishedLanguages(page, ['hi']);
   const usfm = uwUsfm3JN().replace(/சொல்/g, 'शब्द').replace('\\h 3 யோவான்', '\\h 3 यूहन्ना');
   await page.goto('/#/import');
   await page.locator('input[type=file]').setInputFiles({ name: '3jn.usfm', mimeType: 'text/plain', buffer: Buffer.from(usfm) });
@@ -400,6 +412,7 @@ test('shared scripts ask for a language and changed details require another chec
 });
 
 test('correcting a file language switches the upload destination to Malayalam', async ({ page }) => {
+  await withoutPublishedLanguages(page, ['ml']);
   const usfm = uwUsfm3JN().replace('\\id 3JN test', '\\id 3JN IRV\n\\rem Language: ta').replace(/சொல்/g, 'വാക്ക്');
   await page.goto('/#/import');
   await page.locator('input[type=file]').setInputFiles({ name: '3jn.usfm', mimeType: 'text/plain', buffer: Buffer.from(usfm) });
@@ -478,6 +491,7 @@ test('several books can be saved together and duplicate books are explained', as
 });
 
 test('a right-to-left translation keeps its reading direction in the preview', async ({ page }) => {
+  await withoutPublishedLanguages(page, ['ur']);
   await page.goto('/#/import');
   const usfm = uwUsfm3JN().replace('\\id 3JN test', '\\id 3JN Urdu\n\\rem Language: ur').replace(/சொல்/g, 'لفظ');
   await page.locator('input[type=file]').setInputFiles({ name: '3jn.usfm', mimeType: 'text/plain', buffer: Buffer.from(usfm) });
@@ -508,10 +522,12 @@ test('import needs only the aligned USFM, even for a book that is not published'
 for (const language of [null, 'hi', 'ml']) test(`a maintainer publishes ${language ? `a new ${language} language with its first book` : 'an imported book'} as a GitHub pull request`, async ({ page }) => {
   const newLanguage = language !== null;
   const languageName = language === 'ml' ? 'Malayalam' : 'Hindi';
+  if (language) await withoutPublishedLanguages(page, [language]);
   test.skip(isPhone(page), 'file picking is covered on desktop');
   // GitHub API, mocked: record what the app sends
   const sent: { method: string; path: string; body: Record<string, unknown> | null }[] = [];
   const repositoryCatalog = JSON.parse(readFileSync(join(ROOT, 'content/catalog.json'), 'utf8'));
+  if (language) repositoryCatalog.translations = repositoryCatalog.translations.filter((t: { language: string }) => t.language.split('-')[0] !== language);
   const oldMap = JSON.stringify({ overrides: { '1:1#2': null } });
   await page.route('https://api.github.com/**', async (route) => {
     const req = route.request();
@@ -648,3 +664,4 @@ test('the import and settings pages have a way back', async ({ page }) => {
   await page.getByRole('link', { name: 'Back' }).click();
   await expect(page).toHaveURL(/#\/read\/ta-irv\/PHM\/GREETING/);
 });
+
