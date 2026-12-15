@@ -4,6 +4,7 @@
   import type { InputFile } from '../lib/pipeline/build';
   import { classifyFile } from '../lib/pipeline/classify';
   import { bookInfo } from '../lib/pipeline/books';
+  import { showTextScript } from '../lib/script';
   import { loadCatalog, forgetBook } from '../lib/data/loader';
   import { saveLocalBook, listLocalBooks, deleteLocalBook, saveLocalTranslation, listLocalTranslations } from '../lib/data/local';
   import { inspectImport, languageCode, languageLabel, translationId, validateTranslation, withBookNames, validLanguage } from '../lib/data/import-details';
@@ -92,6 +93,8 @@
   let localTranslationIds = $state<string[]>([]);
   const inspection = $derived(inspectImport(files));
   const code = $derived(languageCode(language));
+  // the uploaded books decide the font order; with nothing uploaded, the books on this device
+  $effect(() => showTextScript(Object.values(bookNames).join(' ') || local.map((b) => b.name.native).join(' '), code));
   const matchingTranslations = $derived(catalog?.translations.filter((t) => t.language.split('-')[0] === code) ?? []);
   const selected = $derived(catalog?.translations.find((t) => t.id === translation));
   const newTranslation = $derived(translation === 'new');

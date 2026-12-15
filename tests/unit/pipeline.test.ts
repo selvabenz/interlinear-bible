@@ -2,7 +2,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { buildBook, derivePassages, stripPunct } from '../../src/lib/pipeline/build';
+import { buildBook, derivePassages, readSource, stripPunct } from '../../src/lib/pipeline/build';
 import { classifyFile } from '../../src/lib/pipeline/classify';
 import { tokenize, headerBookName } from '../../src/lib/pipeline/usfm';
 import type { Issue } from '../../src/lib/pipeline/types';
@@ -183,6 +183,10 @@ describe('helpers', () => {
     expect(headerBookName({ id: 'RUT', toc2: 'Rut', toc3: 'Rut' })).toBe('Rut');
     expect(headerBookName({ id: 'RUT', h: 'Ruth' })).toBe('Ruth');
     expect(headerBookName({ id: 'RUT' })).toBeUndefined();
+  });
+  it('drops the paragraph mark STEPBible puts on a word', () => {
+    const words = readSource({ name: 't.json', text: JSON.stringify({ 'Mrk.1.3': [{ word: 'αὐτοῦ.¶', strong: 'G0846' }, { word: 'ἐγένετο', strong: 'G1096' }] }) }, []).get('1:3')!;
+    expect(words.map((w) => w.w)).toEqual(['αὐτοῦ.', 'ἐγένετο']);
   });
   it('classifies files by content', () => {
     expect(classifyFile('58PHMIRVTam.aligned.usfm', PHM.aligned.text)).toMatchObject({ role: 'aligned', book: 'PHM' });
